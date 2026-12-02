@@ -1,6 +1,7 @@
 """Gold layer: business-level aggregates that feed analysis, ML and serving.
 
-Tables (Parquet under lake/gold, small ones also exported as CSV):
+Tables (Parquet under <lake>/gold; `cityflow.batch.export` copies the small
+ones out as CSV for the analysis, dashboard and serving code):
   crz_zones            which taxi zones are inside the Congestion Relief Zone
   zone_hour            trips / travel time / fares per pickup zone, hour, service
   zone_day             pickups and drop-offs per zone, day, service (DiD input)
@@ -8,11 +9,12 @@ Tables (Parquet under lake/gold, small ones also exported as CSV):
   flow_day             trips by CRZ relationship (into, out of, within, outside)
   citywide_hour        all-service hourly totals joined with weather + subway
   station_day          subway entries per station per day with CRZ flag
+  top_zones            busiest pickup zones (yellow + green)
+  hour_profile         average taxi trips per weekday x hour
 """
 from __future__ import annotations
 
-import pandas as pd
-from pyspark.sql import functions as F, Window
+from pyspark.sql import functions as F
 
 from cityflow import config
 from cityflow.spark_utils import get_spark, track_stage
@@ -57,14 +59,15 @@ def derive_crz_zones(spark, trips):
     )
 
 
-def write(df, name: str, csv: bool = False) -> int:
+# Gold tables small enough to export as CSV for pandas / the dashboard
+EXPORT_TABLES = ["crz_zones", "zone_day", "segment_hour", "flow_day", "citywide_hour",
+                 "station_day", "top_zones", "hour_profile"]
+
+
+def write(df, name: str) -> int:
     path = config.GOLD / name
-    df.write.mode("overwrite").parquet(str(path))
-    n = df.sparkSession.read.parquet(str(path)).count()
-    if csv:
-        df.sparkSession.read.parquet(str(path)).toPandas().to_csv(
-            config.GOLD / f"{name}.csv", index=False)
-    return n
+    df.write.mode("overwrite").parquet(path)
+    return df.sparkSession.read.parquet(path).count()
 
 
 def build_gold(spark) -> None:
@@ -72,9 +75,9 @@ def build_gold(spark) -> None:
     trips = trips.withColumn("hour_ts", F.date_trunc("hour", "pickup_ts")).withColumn(
         "date", F.to_date("pickup_ts"))
 
-    with track_stage("gold.crz_zones") as m:
+    with track_stage(spark=spark, stage="gold.crz_zones") as m:
         crz = derive_crz_zones(spark, trips)
-        m["rows_out"] = write(crz, "crz_zones", csv=True)
+        m["rows_out"] = write(crz, "crz_zones")
         m["crz_zone_count"] = spark.read.parquet(str(config.GOLD / "crz_zones")).where("in_crz").count()
     crz = spark.read.parquet(str(config.GOLD / "crz_zones")).select("zone_id", "in_crz", "borough")
     crz_b = F.broadcast(crz)
@@ -86,7 +89,7 @@ def build_gold(spark) -> None:
                            F.col("borough").alias("do_borough")), "do_zone", "left")
     ).cache()
 
-    with track_stage("gold.zone_hour") as m:
+    with track_stage(spark=spark, stage="gold.zone_hour") as m:
         zh = t.groupBy("pu_zone", "hour_ts", "service").agg(
             F.count("*").alias("trips"),
             F.avg("trip_minutes").alias("avg_minutes"),
@@ -98,7 +101,7 @@ def build_gold(spark) -> None:
         ).withColumnRenamed("pu_zone", "zone_id")
         m["rows_out"] = write(zh, "zone_hour")
 
-    with track_stage("gold.zone_day") as m:
+    with track_stage(spark=spark, stage="gold.zone_day") as m:
         pu = t.groupBy(F.col("pu_zone").alias("zone_id"), "date", "service").agg(
             F.count("*").alias("pickups"), F.avg("trip_minutes").alias("avg_minutes_from"),
             F.avg("fare").alias("avg_fare_from"))
@@ -106,9 +109,9 @@ def build_gold(spark) -> None:
                        "service").agg(F.count("*").alias("dropoffs"))
         zd = pu.join(do, ["zone_id", "date", "service"], "full").fillna(
             {"pickups": 0, "dropoffs": 0})
-        m["rows_out"] = write(zd, "zone_day", csv=True)
+        m["rows_out"] = write(zd, "zone_day")
 
-    with track_stage("gold.segment_hour") as m:
+    with track_stage(spark=spark, stage="gold.segment_hour") as m:
         seg = (
             F.when(F.col("pu_in_crz") & F.col("do_in_crz"), "within_crz")
             .when(F.col("pu_in_crz") | F.col("do_in_crz"), "crosses_crz_boundary")
@@ -125,9 +128,9 @@ def build_gold(spark) -> None:
             F.avg("total_paid").alias("avg_total_paid"),
             F.avg("cbd_fee").alias("avg_cbd_fee"),
         )
-        m["rows_out"] = write(sh, "segment_hour", csv=True)
+        m["rows_out"] = write(sh, "segment_hour")
 
-    with track_stage("gold.flow_day") as m:
+    with track_stage(spark=spark, stage="gold.flow_day") as m:
         flow = (
             F.when(~F.col("pu_in_crz") & F.col("do_in_crz"), "into_crz")
             .when(F.col("pu_in_crz") & ~F.col("do_in_crz"), "out_of_crz")
@@ -136,9 +139,9 @@ def build_gold(spark) -> None:
         )
         fd = t.withColumn("flow", flow).groupBy("flow", "service", "date").agg(
             F.count("*").alias("trips"), F.avg("total_paid").alias("avg_total_paid"))
-        m["rows_out"] = write(fd, "flow_day", csv=True)
+        m["rows_out"] = write(fd, "flow_day")
 
-    with track_stage("gold.citywide_hour") as m:
+    with track_stage(spark=spark, stage="gold.citywide_hour") as m:
         cw = t.groupBy("hour_ts", "service").agg(
             F.count("*").alias("trips"), F.avg("trip_minutes").alias("avg_minutes"),
             F.percentile_approx("speed_mph", 0.5, 200).alias("median_speed_mph"))
@@ -149,18 +152,36 @@ def build_gold(spark) -> None:
             F.to_timestamp("transit_timestamp").alias("hour_ts")).agg(
             F.sum("ridership").alias("subway_entries"))
         cw = cw.join(w, "hour_ts", "left").join(sub, "hour_ts", "left")
-        m["rows_out"] = write(cw, "citywide_hour", csv=True)
+        m["rows_out"] = write(cw, "citywide_hour")
 
-    with track_stage("gold.station_day") as m:
-        sz = pd.read_csv(config.GOLD / "station_zone.csv")
-        sz_df = spark.createDataFrame(sz[["station_complex_id", "zone_id"]].dropna().astype(
-            {"station_complex_id": str, "zone_id": int}))
+    with track_stage(spark=spark, stage="gold.station_day") as m:
+        sz_df = (spark.read.csv(config.REFERENCE / "station_zone.csv", header=True)
+                 .select(F.col("station_complex_id").cast("string"),
+                         F.col("zone_id").cast("double").cast("int"))
+                 .dropna())
         sd = spark.read.parquet(str(config.BRONZE / "subway_daily_station")).select(
             F.col("station_complex_id").cast("string"), "station_complex", "borough",
             F.to_date("day").alias("date"), F.col("ridership").cast("double"))
         sd = sd.join(F.broadcast(sz_df), "station_complex_id", "left").join(
             crz_b.select("zone_id", "in_crz"), "zone_id", "left").fillna({"in_crz": False})
-        m["rows_out"] = write(sd, "station_day", csv=True)
+        m["rows_out"] = write(sd, "station_day")
+
+    with track_stage(spark=spark, stage="gold.top_zones") as m:
+        names = spark.read.parquet(config.GOLD / "crz_zones").select("zone_id", "zone", "borough")
+        tz = (t.where(F.col("service").isin("yellow", "green"))
+              .groupBy(F.col("pu_zone").alias("zone_id")).pivot("service", ["yellow", "green"])
+              .count().fillna(0)
+              .withColumn("total", F.col("yellow") + F.col("green"))
+              .join(names, "zone_id", "left").orderBy(F.desc("total")).limit(15))
+        m["rows_out"] = write(tz, "top_zones")
+
+    with track_stage(spark=spark, stage="gold.hour_profile") as m:
+        taxi = t.where(F.col("service").isin("yellow", "green"))
+        n_dates = taxi.select("date").distinct().count()
+        hp = (taxi.groupBy(((F.dayofweek("pickup_ts") + 5) % 7).alias("dow"),  # Monday = 0
+                           F.hour("pickup_ts").alias("hour"))
+              .count().withColumn("trips", F.col("count") / F.lit(n_dates) * 7).drop("count"))
+        m["rows_out"] = write(hp, "hour_profile")
 
     t.unpersist()
 

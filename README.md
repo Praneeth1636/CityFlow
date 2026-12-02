@@ -1,5 +1,7 @@
 # CityFlow: NYC Mobility Analytics and Demand Prediction
 
+[![CI](https://github.com/Praneeth1636/CityFlow/actions/workflows/ci.yml/badge.svg)](https://github.com/Praneeth1636/CityFlow/actions/workflows/ci.yml)
+
 **Team:** Likhith Vardhan Goruputi (lvg8030), Praneeth Kadem (pk3206), Nihal Ajayakumar (na4132), Bhavana Peruri (bp2847)
 
 CityFlow combines NYC taxi, Uber/Lyft, subway and weather data in one batch and streaming pipeline. It answers three questions:
@@ -19,7 +21,7 @@ Study window: 5 Jan – 30 Jun 2025 vs the same days of 2024 (Uber/Lyft: January
 | Uber/Lyft (riders pay $1.50)? | −3.4% pickups in the zone (January; CI −8.3 to +1.7, early read) |
 | Did riders switch to the subway? | No measurable shift: zone stations +8.0%, rest of system +9.0% |
 | Weather | Rain: taxi trips +5.8%, speed −3.2%; heavy rain: subway −10%; holidays: subway −26% |
-| Forecasting (Spark MLlib) | 1-hour-ahead error 18.2% lower than "same hour last week" (MAE 5.17 vs 6.33 trips/zone-hour); 3-hour: 14.0% lower |
+| Forecasting (Spark MLlib) | Error vs "same hour last week" (MAE 6.33 trips/zone-hour): 1 h ahead 5.17 (−18.2%), 2 h ahead 5.40 (−14.6%), 3 h ahead 5.44 (−14.0%) |
 | Live stream | Full-day replay (116,451 events): 18 alerts; flagged the Tony Awards after-show rush in Midtown at 9× normal demand |
 
 ![Toll effects](reports/figures/fig_toll_effects.png)
@@ -34,8 +36,11 @@ All numbers come from `reports/results_*.json`; charts are in `reports/figures/`
 
 ### Status
 
-- Batch pipeline (Bronze → Silver → Gold), congestion study, weather analysis, forecast, anomaly baseline, PostgreSQL serving and dashboard: **run end to end on the real data**.
-- Streaming: tested with Spark's file source (same windowing/scoring code). **Kafka, Airflow and the Docker stack have not been run yet**: run `docker compose up -d --build` and `docker compose --profile stream up` once before the demo.
+- Batch pipeline (Bronze → Silver → Gold → export), congestion study, weather analysis, 1/2/3-hour forecasts, anomaly baseline, PostgreSQL serving and dashboard: **run end to end on the real data**.
+- Airflow 2.10.3: the DAG loads with no import errors, and the export, analytics and publish tasks ran to SUCCESS on the real data.
+- Kafka → Spark Structured Streaming → PostgreSQL, the Airflow DAG and the Docker images are exercised by GitHub Actions on every push (see the CI badge and `.github/workflows/ci.yml`).
+- Cluster-ready: the same code runs on the NYU Dataproc cluster over HDFS ([docs/dataproc.md](docs/dataproc.md)).
+- 120+ automated tests on synthetic data that reproduces the real files' quirks (`make test`).
 
 ## Architecture
 
@@ -47,7 +52,7 @@ All numbers come from `reports/results_*.json`; charts are in `reports/figures/`
                      ┌───────────────────────────────┼─────────────────────────┐
                      ▼                               ▼                         ▼
         Congestion-pricing DiD         Spark MLlib GBT forecast       Anomaly baseline
-        Weather/holiday effects        (1h and 3h ahead)              (zone × weekday × hour)
+        Weather/holiday effects        (1, 2, 3 h ahead)              (zone × weekday × hour)
                      │                               │                         │
                      └──────────────► PostgreSQL ◄───┴──── Spark Structured Streaming ◄── Kafka ◄── trip replay producer
                                           │                (15-min windows, watermark, z-scores)
@@ -103,7 +108,26 @@ streamlit run dashboard/app.py
 make test
 ```
 
-If PostgreSQL isn't running, the dashboard falls back to the Gold files.
+If PostgreSQL isn't running, the dashboard falls back to the Gold files. Copy `.env.example` to `.env` to change passwords or locations.
+
+### Option C: NYU Dataproc cluster
+
+```bash
+export NYU_NETID=<your netid>
+make dataproc         # stage to HDFS, spark-submit on YARN, pull exports, then analysis locally
+```
+
+Details, and what runs where: [docs/dataproc.md](docs/dataproc.md).
+
+## Testing and CI
+
+| Command | What it covers |
+|---|---|
+| `make test` | Unit and pipeline tests: Bronze → Silver → Gold → export on synthetic TLC/MTA/weather files with real quirks (bad timestamps, negative fares, schema drift, DST), the DiD estimators, forecasting, streaming windows and alerts, PostgreSQL loading, dashboard, Dataproc entry point |
+| `make test-integration` | Kafka producer → Kafka → Spark Structured Streaming → PostgreSQL alerts (needs a broker; runs in CI) |
+| `make lint` | ruff |
+
+GitHub Actions runs four jobs on every push: tests (with PostgreSQL), Kafka streaming, Airflow DAG checks (`airflow dags list`, `tasks list`) and Docker build + compose health.
 
 ## Data (study window)
 
@@ -122,21 +146,26 @@ If PostgreSQL isn't running, the dashboard falls back to the Gold files.
 ```
 src/cityflow/
   config.py              paths, study windows, quality thresholds
-  spark_utils.py         Spark session + per-stage run metrics (lake/_pipeline_runs.jsonl)
+  fs.py                  one file API for local, hdfs:// and gs:// paths (Hadoop FileSystem)
+  spark_utils.py         Spark session + per-stage run metrics (lake/_meta/runs)
   ingest/download.py     source downloads (TLC, data.ny.gov SoQL, Open-Meteo)
   batch/bronze.py        raw → Bronze, schema drift handling
   batch/silver.py        conform yellow/green/FHV into one schema + 6 data-quality rules
   batch/geo.py           zone shapes/centroids, subway station → taxi zone spatial join
   batch/gold.py          CRZ inference, zone-hour/day, speed segments, flows, citywide-hour
+  batch/export.py        small Gold tables, forecasts and run log → CSV/JSON for analysis and serving
   analysis/congestion_did.py   difference-in-differences + event study
   analysis/weather_effects.py  weather & holiday regressions, top zones
   analysis/figures.py    report charts
-  ml/forecast.py         MLlib GBT 1h/3h forecast vs seasonal-naive baseline
+  ml/forecast.py         MLlib GBT 1/2/3h forecast vs seasonal-naive baseline
   ml/anomaly_baseline.py zone × weekday × hour 15-min demand mean/std
   streaming/producer.py  trip replay → Kafka (or files), with late events
   streaming/stream_job.py Structured Streaming windows, z-scores, alerts → Postgres
   serving/               Postgres schema loader and upserts
 airflow/dags/cityflow_batch.py
+scripts/dataproc/       cluster entry point and SSH/HDFS stage, submit, pull scripts
+docs/                   Dataproc guide, data dictionary
+.github/workflows/ci.yml
 dashboard/app.py
 tests/
 ```

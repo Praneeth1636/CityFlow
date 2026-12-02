@@ -24,9 +24,10 @@ import json
 from pyspark.ml import Pipeline
 from pyspark.ml.feature import VectorAssembler
 from pyspark.ml.regression import GBTRegressor
-from pyspark.sql import DataFrame, Window, functions as F
+from pyspark.sql import DataFrame, Window
+from pyspark.sql import functions as F
 
-from cityflow import config
+from cityflow import config, fs
 from cityflow.analysis.weather_effects import HOLIDAYS
 from cityflow.spark_utils import get_spark, track_stage
 
@@ -106,9 +107,8 @@ def metrics(df: DataFrame, pred: str) -> dict:
     return {k: (round(float(v), 4) if k != "n" else int(v)) for k, v in r.items()}
 
 
-def train(horizon: int, max_iter: int = 60) -> dict:
-    spark = get_spark(f"cityflow-forecast-h{horizon}")
-    with track_stage(f"ml.forecast_h{horizon}") as m:
+def train(spark, horizon: int, max_iter: int = 60) -> dict:
+    with track_stage(f"ml.forecast_h{horizon}", spark) as m:
         df = build_frame(spark, horizon).withColumn("resid", F.col("target") - F.col("y_week")).cache()
         train_df = df.where(F.col("target_ts") < F.lit(config.TRAIN_END))
         valid_df = df.where((F.col("target_ts") >= F.lit(config.TRAIN_END))
@@ -121,7 +121,7 @@ def train(horizon: int, max_iter: int = 60) -> dict:
                            maxDepth=6, stepSize=0.1, subsamplingRate=0.8, seed=42)
         pipe = Pipeline(stages=[VectorAssembler(inputCols=FEATURES, outputCol="features"), gbt])
         model = pipe.fit(train_df)
-        model.write().overwrite().save(str(config.LAKE_DIR / "models" / f"gbt_h{horizon}"))
+        model.write().overwrite().save(config.MODELS / f"gbt_h{horizon}")
 
         out = {}
         for name, part in [("validation", valid_df), ("test", test_df)]:
@@ -131,7 +131,7 @@ def train(horizon: int, max_iter: int = 60) -> dict:
             out[name] = {"gbt": metrics(p, "prediction"), "seasonal_naive": metrics(p, "baseline")}
             if name == "test":
                 (p.select("zone_id", "hour_ts", "target_ts", "target", "prediction", "baseline")
-                 .write.mode("overwrite").parquet(str(config.GOLD / f"forecast_test_h{horizon}")))
+                 .write.mode("overwrite").parquet(config.GOLD / f"forecast_test_h{horizon}"))
                 # error by zone type (inside vs outside CRZ, busy vs quiet)
                 seg = p.withColumn("segment", F.when(F.col("in_crz") == 1, "crz").otherwise("other"))
                 out["test_by_segment"] = {
@@ -146,18 +146,23 @@ def train(horizon: int, max_iter: int = 60) -> dict:
         out["test_mae_improvement_pct"] = round(gain * 100, 1)
         m["test_mae"] = out["test"]["gbt"]["mae"]
         m["baseline_mae"] = out["test"]["seasonal_naive"]["mae"]
-    spark.stop()
+        df.unpersist()
     return out
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--horizons", default="1,3")
+    ap.add_argument("--horizons", default=",".join(map(str, config.FORECAST_HORIZONS)))
     ap.add_argument("--max-iter", type=int, default=60)
     args = ap.parse_args()
-    res = {f"h{h}": train(int(h), args.max_iter) for h in args.horizons.split(",")}
-    (config.REPORTS / "results_forecast.json").write_text(json.dumps(res, indent=1))
-    print(json.dumps(res, indent=1))
+    spark = get_spark("cityflow-forecast")
+    res = {f"h{h}": train(spark, int(h), args.max_iter) for h in args.horizons.split(",")}
+    text = json.dumps(res, indent=1)
+    fs.write_text(spark, config.META / "results_forecast.json", text)
+    config.REPORTS.mkdir(parents=True, exist_ok=True)
+    (config.REPORTS / "results_forecast.json").write_text(text)
+    print(text)
+    spark.stop()
 
 
 if __name__ == "__main__":

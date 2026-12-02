@@ -1,17 +1,18 @@
 """CityFlow batch pipeline, orchestrated by Apache Airflow.
 
 TLC publishes a new month of trip records roughly two months after the month
-ends. The DAG runs monthly: download -> Bronze -> Silver -> Gold -> models ->
-publish to PostgreSQL. Each task is idempotent (partition overwrite), so a
+ends. The DAG runs monthly: download -> Bronze -> Silver -> geo -> Gold ->
+models -> export -> analytics -> publish to PostgreSQL. Each task is idempotent (partition overwrite), so a
 failed month can be re-run safely, and retries handle flaky downloads.
 """
 from __future__ import annotations
 
 from datetime import datetime, timedelta
 
-from airflow import DAG
 from airflow.operators.bash import BashOperator
 from airflow.utils.task_group import TaskGroup
+
+from airflow import DAG
 
 ENV = "cd /opt/cityflow && PYTHONPATH=/opt/cityflow/src"
 # Month to process: two months before the logical run date (TLC publication lag)
@@ -51,17 +52,22 @@ with DAG(
     geo = BashOperator(task_id="geo_reference", bash_command=f"{ENV} python -m cityflow.batch.geo")
     gold = BashOperator(task_id="gold", bash_command=f"{ENV} python -m cityflow.batch.gold")
 
+    with TaskGroup("models") as models:
+        forecast = BashOperator(task_id="train_forecast",
+                                bash_command=f"{ENV} python -m cityflow.ml.forecast")
+        baseline = BashOperator(task_id="anomaly_baseline",
+                                bash_command=f"{ENV} python -m cityflow.ml.anomaly_baseline")
+
+    export = BashOperator(task_id="export_gold",
+                          bash_command=f"{ENV} python -m cityflow.batch.export")
+
     with TaskGroup("analytics") as analytics:
         did = BashOperator(task_id="congestion_did",
                            bash_command=f"{ENV} python -m cityflow.analysis.congestion_did")
         weather = BashOperator(task_id="weather_effects",
                                bash_command=f"{ENV} python -m cityflow.analysis.weather_effects")
-        forecast = BashOperator(task_id="train_forecast",
-                                bash_command=f"{ENV} python -m cityflow.ml.forecast --horizons 1,3")
-        baseline = BashOperator(task_id="anomaly_baseline",
-                                bash_command=f"{ENV} python -m cityflow.ml.anomaly_baseline")
 
     publish = BashOperator(task_id="publish_postgres",
                            bash_command=f"{ENV} python -m cityflow.serving.load_postgres")
 
-    ingest >> bronze >> silver >> geo >> gold >> analytics >> publish
+    ingest >> bronze >> silver >> geo >> gold >> models >> export >> analytics >> publish

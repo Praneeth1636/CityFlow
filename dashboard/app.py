@@ -55,8 +55,8 @@ def q(sql: str) -> pd.DataFrame | None:
 def zones() -> pd.DataFrame:
     d = q("SELECT * FROM zones")
     if d is None:
-        d = pd.read_csv(config.GOLD / "crz_zones.csv").merge(
-            pd.read_csv(config.GOLD / "zone_centroids.csv")[["zone_id", "lat", "lon"]], on="zone_id")
+        d = pd.read_csv(config.EXPORT_DIR / "crz_zones.csv").merge(
+            pd.read_csv(config.EXPORT_DIR / "zone_centroids.csv")[["zone_id", "lat", "lon"]], on="zone_id")
     return d
 
 
@@ -64,7 +64,7 @@ def zones() -> pd.DataFrame:
 def zone_day() -> pd.DataFrame:
     d = q("SELECT * FROM zone_day")
     if d is None:
-        d = pd.read_csv(config.GOLD / "zone_day.csv")
+        d = pd.read_csv(config.EXPORT_DIR / "zone_day.csv")
     d["date"] = pd.to_datetime(d["date"])
     return d
 
@@ -73,7 +73,7 @@ def zone_day() -> pd.DataFrame:
 def segment_day() -> pd.DataFrame:
     d = q("SELECT * FROM segment_day")
     if d is None:
-        sh = pd.read_csv(config.GOLD / "segment_hour.csv")
+        sh = pd.read_csv(config.EXPORT_DIR / "segment_hour.csv")
         d = sh.groupby(["segment", "service", "date"], as_index=False).agg(
             trips=("trips", "sum"), miles=("miles", "sum"), minutes=("minutes", "sum"))
         d["speed_mph"] = d.miles / (d.minutes / 60)
@@ -86,11 +86,10 @@ def forecasts() -> pd.DataFrame | None:
     d = q("SELECT * FROM forecasts")
     if d is None:
         frames = []
-        for h in (1, 3):
-            p = config.GOLD / f"forecast_test_h{h}"
+        for h in config.FORECAST_HORIZONS:
+            p = config.EXPORT_DIR / f"forecast_test_h{h}.csv"
             if p.exists():
-                f = pd.read_parquet(p).rename(columns={"target": "actual", "prediction": "predicted"})
-                f["target_ts"] = config.to_local(f.target_ts)
+                f = pd.read_csv(p).rename(columns={"target": "actual", "prediction": "predicted"})
                 f["horizon_h"] = h
                 frames.append(f)
         d = pd.concat(frames) if frames else None
@@ -106,7 +105,7 @@ def results(name: str) -> dict:
 
 @st.cache_data
 def geojson() -> dict:
-    return json.loads((config.GOLD / "taxi_zones.geojson").read_text())
+    return json.loads((config.EXPORT_DIR / "taxi_zones.geojson").read_text())
 
 
 # ---------------------------------------------------------------- layout
@@ -186,7 +185,7 @@ with tabs[1]:
         st.plotly_chart(fig, use_container_width=True)
         st.dataframe(e.round(1), hide_index=True)
 
-        es = pd.read_csv(config.GOLD / "event_study_taxi_dropoffs.csv")
+        es = pd.read_csv(config.EXPORT_DIR / "event_study_taxi_dropoffs.csv")
         fig = go.Figure()
         fig.add_trace(go.Scatter(x=es.month, y=es.hi, line=dict(width=0), showlegend=False, hoverinfo="skip"))
         fig.add_trace(go.Scatter(x=es.month, y=es.lo, fill="tonexty", fillcolor="rgba(37,125,224,.15)",
@@ -248,8 +247,9 @@ with tabs[3]:
         st.warning("Run `make forecast` first.")
     else:
         if fc:
-            cols = st.columns(2)
-            for i, h in enumerate(("h1", "h3")):
+            hs = [k for k in ("h1", "h2", "h3") if k in fc]
+            cols = st.columns(len(hs))
+            for i, h in enumerate(hs):
                 if h in fc:
                     t = fc[h]["test"]
                     cols[i].markdown(
@@ -261,7 +261,8 @@ with tabs[3]:
         z = zones().set_index("zone_id")
         busiest = f.groupby("zone_id").actual.sum().sort_values(ascending=False).index[:40]
         zid = st.selectbox("Zone", busiest, format_func=lambda i: f"{z.loc[i, 'zone']} ({z.loc[i, 'borough']})")
-        h = st.radio("Horizon", [1, 3], horizontal=True, format_func=lambda x: f"{x} hour")
+        h = st.radio("Horizon", sorted(f.horizon_h.unique()), horizontal=True,
+                     format_func=lambda x: f"{x} hour")
         s = f[(f.zone_id == zid) & (f.horizon_h == h)].sort_values("target_ts")
         s = s[s.target_ts < s.target_ts.min() + pd.Timedelta(days=7)]
         fig = go.Figure()
@@ -311,14 +312,14 @@ with tabs[4]:
 with tabs[5]:
     dq = q("SELECT * FROM data_quality ORDER BY service, year_month")
     if dq is None:
-        dq = pd.DataFrame(json.loads((config.GOLD / "pipeline_quality.json").read_text()))
+        dq = pd.DataFrame(json.loads((config.EXPORT_DIR / "pipeline_quality.json").read_text()))
     dq["rejected_pct"] = dq.rows_rejected / dq.rows_in * 100
     c1, c2, c3 = st.columns(3)
     c1.metric("Raw trip records processed", f"{int(dq.rows_in.sum()):,}")
     c2.metric("Rejected by quality rules", f"{dq.rows_rejected.sum() / dq.rows_in.sum() * 100:.2f}%")
     runs = q("SELECT stage, seconds, rows_out, status, started_at FROM pipeline_runs ORDER BY started_at")
     if runs is None:
-        runs = pd.DataFrame([json.loads(l) for l in open(config.LAKE_DIR / "_pipeline_runs.jsonl")])
+        runs = pd.DataFrame([json.loads(line) for line in open(config.EXPORT_DIR / "_pipeline_runs.jsonl") if line.strip()])
     c3.metric("Pipeline stages logged", f"{len(runs):,}")
     fig = px.bar(dq, x="year_month", y="rejected_pct", color="service", barmode="group",
                  color_discrete_map={"yellow": YELLOW, "green": AQUA, "fhvhv": BLUE},

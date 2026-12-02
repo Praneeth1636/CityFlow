@@ -2,27 +2,37 @@
 from __future__ import annotations
 
 import json
+import re
 import time
 from contextlib import contextmanager
 from datetime import datetime, timezone
+from pathlib import Path
 
+from pyspark import SparkConf
 from pyspark.sql import SparkSession
 
-from cityflow import config
+from cityflow import config, fs
+
+
+def launched_by_spark_submit() -> bool:
+    """Under spark-submit (or Dataproc) the JVM already carries spark.master."""
+    return SparkConf().contains("spark.master")
 
 
 def get_spark(app_name: str, extra_conf: dict | None = None) -> SparkSession:
     builder = (
         SparkSession.builder.appName(app_name)
-        .master(config.SPARK_MASTER)
-        .config("spark.driver.memory", config.SPARK_DRIVER_MEMORY)
-        .config("spark.sql.shuffle.partitions", config.SPARK_SHUFFLE_PARTITIONS)
         .config("spark.sql.session.timeZone", "America/New_York")
         .config("spark.sql.parquet.datetimeRebaseModeInRead", "CORRECTED")
         .config("spark.sql.adaptive.enabled", "true")
         .config("spark.ui.showConsoleProgress", "false")
         .config("spark.sql.files.maxPartitionBytes", str(128 * 1024 * 1024))
+        .config("spark.sql.shuffle.partitions", config.SPARK_SHUFFLE_PARTITIONS)
     )
+    # A cluster submit decides master and memory; a plain `python -m` run uses ours.
+    if not launched_by_spark_submit():
+        builder = builder.master(config.SPARK_MASTER).config(
+            "spark.driver.memory", config.SPARK_DRIVER_MEMORY)
     for k, v in (extra_conf or {}).items():
         builder = builder.config(k, v)
     spark = builder.getOrCreate()
@@ -30,33 +40,51 @@ def get_spark(app_name: str, extra_conf: dict | None = None) -> SparkSession:
     return spark
 
 
-RUN_LOG = config.LAKE_DIR / "_pipeline_runs.jsonl"
+def run_record_name(metrics: dict) -> str:
+    stamp = re.sub(r"[^0-9T]", "", metrics["started_at"])[:21]
+    return f"{stamp}-{re.sub(r'[^A-Za-z0-9_.-]', '_', metrics['stage'])}.json"
+
+
+def write_run(metrics: dict, spark=None) -> str:
+    """Store one run record under <lake>/_meta/runs/ and return where it went."""
+    line = json.dumps(metrics, default=str)
+    name = run_record_name(metrics)
+    if not config.META.is_local:
+        if spark is None:  # e.g. a pandas-only step during a cluster run
+            path = config.LAKE_DIR / "_meta" / "runs" / name
+        else:
+            uri = config.META / "runs" / name
+            fs.write_text(spark, uri, line)
+            return uri
+    else:
+        path = Path(config.META.local_path) / "runs" / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(line)
+    return str(path)
 
 
 @contextmanager
-def track_stage(stage: str):
-    """Record wall-clock time and row counts for each pipeline stage.
+def track_stage(stage: str, spark=None):
+    """Record wall-clock time, status and row counts for each pipeline stage.
 
-    Usage:
-        with track_stage("silver.trips") as m:
+        with track_stage("silver.trips", spark) as m:
             ...
             m["rows_in"] = n_in; m["rows_out"] = n_out
-    The record is appended to lake/_pipeline_runs.jsonl and later loaded
-    into PostgreSQL (pipeline_runs table) for the dashboard.
+
+    Records land in <lake>/_meta/runs/, the export step gathers them, and
+    PostgreSQL (pipeline_runs) serves them to the dashboard.
     """
     metrics: dict = {"stage": stage, "started_at": datetime.now(timezone.utc).isoformat()}
     t0 = time.time()
     status = "success"
     try:
         yield metrics
-    except Exception as exc:  # pragma: no cover - logged then re-raised
+    except Exception as exc:  # logged then re-raised
         status = "failed"
         metrics["error"] = repr(exc)[:500]
         raise
     finally:
         metrics["seconds"] = round(time.time() - t0, 2)
         metrics["status"] = status
-        RUN_LOG.parent.mkdir(parents=True, exist_ok=True)
-        with open(RUN_LOG, "a") as fh:
-            fh.write(json.dumps(metrics, default=str) + "\n")
+        write_run(metrics, spark)
         print(f"[cityflow] {stage}: {metrics}")

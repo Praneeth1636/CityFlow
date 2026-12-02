@@ -12,7 +12,7 @@ from cityflow.spark_utils import track_stage
 
 def load_all() -> None:
     pg.init_schema()
-    g = config.GOLD
+    g = config.EXPORT_DIR
     with track_stage("serving.postgres") as m:
         crz = pd.read_csv(g / "crz_zones.csv")
         cen = pd.read_csv(g / "zone_centroids.csv")[["zone_id", "lat", "lon"]]
@@ -43,15 +43,14 @@ def load_all() -> None:
             "snowfall", "subway_entries"]])
 
         frames = []
-        for h in (1, 3):
-            p = g / f"forecast_test_h{h}"
+        for h in config.FORECAST_HORIZONS:
+            p = g / f"forecast_test_h{h}.csv"
             if p.exists():
-                f = pd.read_parquet(p)
+                f = pd.read_csv(p)
                 f["horizon_h"] = h
                 frames.append(f)
         if frames:
             f = pd.concat(frames).rename(columns={"target": "actual", "prediction": "predicted"})
-            f["target_ts"] = config.to_local(f.target_ts)
             f = f.drop_duplicates(["zone_id", "target_ts", "horizon_h"])
             m["forecasts"] = pg.replace("forecasts", f[[
                 "zone_id", "target_ts", "horizon_h", "actual", "predicted", "baseline"]])
@@ -65,7 +64,8 @@ def load_all() -> None:
         } for r in q])
         m["data_quality"] = pg.replace("data_quality", dq)
 
-        runs = [json.loads(l) for l in open(config.LAKE_DIR / "_pipeline_runs.jsonl")]
+        runs = [json.loads(line) for line in open(config.EXPORT_DIR / "_pipeline_runs.jsonl")
+                if line.strip()]
         pr = pd.DataFrame([{
             "stage": r["stage"], "started_at": r["started_at"], "seconds": r["seconds"],
             "status": r["status"], "rows_in": r.get("rows_in"), "rows_out": r.get("rows_out"),

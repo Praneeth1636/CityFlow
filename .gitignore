@@ -12,4 +12,10 @@ __pycache__/
 .pytest_cache/
 *.pyc
 .env
-*.tgz
+*.crc
+lake/_checkpoints/
+lake/stream_in/
+lake/_meta/runs/
+
+# large forecast exports (regenerate with make forecast export)
+lake/gold/forecast_test_h*.csv

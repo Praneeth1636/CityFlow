@@ -85,6 +85,8 @@ def did_two_segments(s: pd.DataFrame) -> dict:
     """
     p = s.pivot_table(index=["cell", "date", "post"], columns="treated",
                       values=["speed_mph", "trips"]).dropna().reset_index()
+    if len(p) < 10 or p["post"].nunique() < 2:
+        return None  # not enough hours where both areas have trips
     gap = np.log(p[("speed_mph", True)]) - np.log(p[("speed_mph", False)])
     wts = np.minimum(p[("trips", True)], p[("trips", False)])
     X = sm.add_constant(p["post"].astype(float).to_numpy())
@@ -138,6 +140,12 @@ def _strip(d: dict) -> dict:
     return {k: v for k, v in d.items() if not k.startswith("_")}
 
 
+def mean_speed(s: pd.DataFrame, segment: str, post: bool) -> float:
+    """Trip-weighted speed (total miles / total hours) for one segment and period."""
+    x = s[(s.segment == segment) & (s.post == post)]
+    return float(x.miles.sum() / (x.minutes.sum() / 60)) if x.minutes.sum() > 0 else float("nan")
+
+
 def raw_change(df: pd.DataFrame, y: str) -> dict:
     g = df.groupby(["treated", "post"])[y].sum().unstack()
     out = {}
@@ -170,11 +178,10 @@ def event_study(df: pd.DataFrame, y: str) -> pd.DataFrame:
 
 
 def run() -> dict:
-    g = config.GOLD
+    g = config.EXPORT_DIR
     crz = pd.read_csv(g / "crz_zones.csv")
     crz_ids = set(crz.loc[crz.in_crz, "zone_id"])
     manhattan = set(crz.loc[crz.borough == "Manhattan", "zone_id"])
-    crz_ids_set = crz_ids
     results: dict = {"crz_zone_ids": sorted(int(z) for z in crz_ids),
                      "crz_zone_names": sorted(crz.loc[crz.in_crz, "zone"].tolist())}
 
@@ -249,23 +256,19 @@ def run() -> dict:
         s = s[s.trips >= 5]
         if s.empty:
             continue
-        agg = s.groupby(["segment", "post"]).apply(
-            lambda x: (x.miles.sum() / (x.minutes.sum() / 60))).unstack()
         speed[label] = {
-            "within_crz_pre_mph": float(agg.loc["within_crz", False]),
-            "within_crz_post_mph": float(agg.loc["within_crz", True]),
-            "control_pre_mph": float(agg.loc["manhattan_outside_crz", False]),
-            "control_post_mph": float(agg.loc["manhattan_outside_crz", True]),
+            "within_crz_pre_mph": mean_speed(s, "within_crz", False),
+            "within_crz_post_mph": mean_speed(s, "within_crz", True),
+            "control_pre_mph": mean_speed(s, "manhattan_outside_crz", False),
+            "control_post_mph": mean_speed(s, "manhattan_outside_crz", True),
             "did": did_two_segments(s),
         }
         # peak (weekday 7-10am, 4-7pm) vs off-peak
         s["peak"] = (s.date.dt.dayofweek < 5) & s.hour.isin([7, 8, 9, 16, 17, 18])
         for pk, nm in [(True, "peak"), (False, "offpeak")]:
             sub = s[s.peak == pk]
-            a = sub.groupby(["segment", "post"]).apply(
-                lambda x: (x.miles.sum() / (x.minutes.sum() / 60))).unstack()
-            speed[label][f"within_crz_{nm}_pre_mph"] = float(a.loc["within_crz", False])
-            speed[label][f"within_crz_{nm}_post_mph"] = float(a.loc["within_crz", True])
+            speed[label][f"within_crz_{nm}_pre_mph"] = mean_speed(sub, "within_crz", False)
+            speed[label][f"within_crz_{nm}_post_mph"] = mean_speed(sub, "within_crz", True)
     results["speed"] = speed
 
     # --- subway ------------------------------------------------------------

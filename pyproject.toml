@@ -1,0 +1,54 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cityflow"
+version = "1.0.0"
+description = "NYC mobility analytics: congestion-pricing impact, demand forecasting and live anomaly detection on Spark"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [
+  { name = "Likhith Vardhan Goruputi" }, { name = "Praneeth Kadem" },
+  { name = "Nihal Ajayakumar" }, { name = "Bhavana Peruri" },
+]
+dependencies = [
+  "pyspark==3.5.3",
+  "pandas>=2.0",
+  "pyarrow>=14",
+  "numpy",
+  "statsmodels>=0.14",
+  "geopandas>=0.14",
+  "shapely>=2.0",
+  "psycopg2-binary>=2.9",
+  "kafka-python-ng>=2.2",
+  "streamlit>=1.38",
+  "plotly>=5.20",
+  "matplotlib>=3.8",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+  "integration: needs Kafka and PostgreSQL (run in CI or with docker compose)",
+]
+addopts = "-ra -p no:cacheprovider"
+filterwarnings = ["ignore::DeprecationWarning", "ignore::FutureWarning", "ignore::UserWarning"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E501", "B008", "UP007", "B905"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["B018"]
+"dashboard/app.py" = ["E402"]

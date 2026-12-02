@@ -12,12 +12,15 @@ Nothing is filtered here: Bronze is the untouched, replayable record.
 from __future__ import annotations
 
 import argparse
+import io
 import re
-from pathlib import Path
 
-from pyspark.sql import DataFrame, functions as F, types as T
+import pandas as pd
+from pyspark.sql import DataFrame
+from pyspark.sql import functions as F
+from pyspark.sql import types as T
 
-from cityflow import config
+from cityflow import config, fs
 from cityflow.spark_utils import get_spark, track_stage
 
 TRIP_FILE = re.compile(r"(yellow|green|fhvhv)_tripdata_(\d{4}-\d{2})\.parquet$")
@@ -49,20 +52,34 @@ def _normalise(df: DataFrame) -> DataFrame:
     return df
 
 
-def land_trip_files(spark, files: list[Path]) -> None:
-    by_service: dict[str, list[tuple[str, Path]]] = {}
+def group_trip_files(files: list[str]) -> dict[str, list[tuple[str, str]]]:
+    """{'yellow': [('2024-01', uri), ...], ...} from a list of raw file URIs."""
+    by_service: dict[str, list[tuple[str, str]]] = {}
     for f in files:
-        m = TRIP_FILE.search(f.name)
+        m = TRIP_FILE.search(fs.basename(f))
         if m:
             by_service.setdefault(m.group(1), []).append((m.group(2), f))
+    return {k: sorted(v) for k, v in sorted(by_service.items())}
 
-    for service, items in sorted(by_service.items()):
-        with track_stage(f"bronze.{service}") as metrics:
+
+def parse_open_meteo(text: str) -> pd.DataFrame:
+    """Open-Meteo CSVs start with a location header block before the data rows,
+    and units ride in the column names ("temperature_2m (°C)")."""
+    lines = text.splitlines()
+    start = next(i for i, line in enumerate(lines) if line.startswith("time,"))
+    df = pd.read_csv(io.StringIO("\n".join(lines[start:])))
+    df.columns = [re.sub(r"\s*\(.*\)", "", c).strip() for c in df.columns]
+    return df
+
+
+def land_trip_files(spark, files: list[str]) -> None:
+    for service, items in group_trip_files(files).items():
+        with track_stage(f"bronze.{service}", spark) as metrics:
             frames = []
-            for ym, path in sorted(items):
-                df = _normalise(spark.read.parquet(str(path)))
+            for ym, path in items:
+                df = _normalise(spark.read.parquet(path))
                 df = (
-                    df.withColumn("_source_file", F.lit(path.name))
+                    df.withColumn("_source_file", F.lit(fs.basename(path)))
                     .withColumn("_ingested_at", F.current_timestamp())
                     .withColumn("year_month", F.lit(ym))
                 )
@@ -86,33 +103,26 @@ def land_trip_files(spark, files: list[Path]) -> None:
 def land_reference_files(spark) -> None:
     """Weather, subway ridership and zone lookup are small CSVs; copy them to
     Bronze as Parquet so every downstream job reads one format."""
-    with track_stage("bronze.reference") as metrics:
-        raw = config.RAW_DIR
+    with track_stage("bronze.reference", spark) as metrics:
+        raw = config.RAW
         zl = raw / "taxi_zone_lookup.csv"
-        if zl.exists():
-            spark.read.csv(str(zl), header=True, inferSchema=True).write.mode(
+        if fs.exists(spark, zl):
+            spark.read.csv(zl, header=True, inferSchema=True).write.mode(
                 "overwrite").parquet(str(config.BRONZE / "taxi_zones"))
 
-        weather = sorted(raw.glob("weather_central_park_hourly*.csv"))
+        weather = fs.glob(spark, raw / "weather_central_park_hourly*.csv")
         if weather:
-            import pandas as pd
-            # Open-Meteo CSVs start with a location header block before the data
-            frames = []
-            for f in weather:
-                lines = Path(f).read_text().splitlines()
-                start = next(i for i, l in enumerate(lines) if l.startswith("time,"))
-                frames.append(pd.read_csv(f, skiprows=start))
-            wpd = pd.concat(frames).drop_duplicates("time")
-            wpd.columns = [re.sub(r"\s*\(.*\)", "", c).strip() for c in wpd.columns]
+            wpd = pd.concat(parse_open_meteo(fs.read_text(spark, f)) for f in weather)
+            wpd = wpd.drop_duplicates("time")
             w = spark.createDataFrame(wpd)
             w.write.mode("overwrite").parquet(str(config.BRONZE / "weather_hourly"))
             metrics["weather_rows"] = len(wpd)
 
         for pattern, kind in (("subway_hourly_borough_*.csv", "subway_hourly_borough"),
                               ("subway_station_day_*.csv", "subway_daily_station")):
-            files = sorted(raw.glob(pattern))
+            files = fs.glob(spark, raw / pattern)
             if files:
-                s = spark.read.csv([str(f) for f in files], header=True, inferSchema=True)
+                s = spark.read.csv(files, header=True, inferSchema=True)
                 s.write.mode("overwrite").parquet(str(config.BRONZE / kind))
                 metrics[f"{kind}_rows"] = s.count()
 
@@ -123,9 +133,9 @@ def main() -> None:
     args = ap.parse_args()
     config.ensure_dirs()
     spark = get_spark("cityflow-bronze")
-    files = sorted(config.RAW_DIR.glob("*_tripdata_*.parquet"))
+    files = fs.glob(spark, config.RAW / "*_tripdata_*.parquet")
     if args.month:
-        files = [f for f in files if args.month in f.name]
+        files = [f for f in files if args.month in fs.basename(f)]
     land_trip_files(spark, files)
     land_reference_files(spark)
     spark.stop()

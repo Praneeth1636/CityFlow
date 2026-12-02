@@ -1,8 +1,16 @@
 """Central configuration for CityFlow.
 
-All paths are driven by environment variables so the same code runs on a
-laptop (local[*] Spark, local folders) and inside Docker / a cluster
-(spark://spark-master:7077, shared volume or object storage).
+Every location is set by an environment variable, so the same code runs on a
+laptop (local[*] Spark, local folders), in Docker (spark://spark-master:7077,
+a shared volume) and on a cluster such as Google Cloud Dataproc (HDFS or GCS):
+
+  CITYFLOW_RAW_URI     raw source files        data/raw  | gs://bucket/raw
+  CITYFLOW_LAKE_URI    Bronze / Silver / Gold  lake      | gs://bucket/lake
+  CITYFLOW_EXPORT_URI  small CSV/JSON exports  lake/gold | gs://bucket/exports
+
+Spark jobs only ever see URIs (strings). The analysis, dashboard and serving
+code read the small exports from EXPORT_DIR, a local folder (on a cluster run,
+`scripts/dataproc/pull.sh` copies them down first).
 """
 from __future__ import annotations
 
@@ -11,11 +19,45 @@ from pathlib import Path
 
 ROOT = Path(os.environ.get("CITYFLOW_HOME", Path(__file__).resolve().parents[2]))
 
-RAW_DIR = Path(os.environ.get("CITYFLOW_RAW", ROOT / "data" / "raw"))
-LAKE_DIR = Path(os.environ.get("CITYFLOW_LAKE", ROOT / "lake"))
-BRONZE = LAKE_DIR / "bronze"
-SILVER = LAKE_DIR / "silver"
-GOLD = LAKE_DIR / "gold"
+
+class Uri(str):
+    """A path or URI string that joins with `/` like pathlib, for any scheme."""
+
+    def __truediv__(self, other: str) -> Uri:
+        return Uri(self.rstrip("/") + "/" + str(other).lstrip("/"))
+
+    @property
+    def is_local(self) -> bool:
+        return self.startswith("file:") or "://" not in self
+
+    @property
+    def local_path(self) -> Path:
+        s = str(self)
+        if s.startswith("file://"):
+            s = s[len("file://"):]
+        elif s.startswith("file:"):
+            s = s[len("file:"):]
+        return Path(s)
+
+
+def _uri(env: str, default: Path) -> Uri:
+    return Uri(os.environ.get(env, str(default)))
+
+
+RAW = _uri("CITYFLOW_RAW_URI", ROOT / "data" / "raw")
+LAKE = _uri("CITYFLOW_LAKE_URI", ROOT / "lake")
+BRONZE = LAKE / "bronze"
+SILVER = LAKE / "silver"
+GOLD = LAKE / "gold"
+META = LAKE / "_meta"            # run log, quality report, result JSON
+MODELS = LAKE / "models"
+REFERENCE = LAKE / "reference"   # station -> zone map built by batch.geo
+EXPORT = _uri("CITYFLOW_EXPORT_URI", ROOT / "lake" / "gold")
+
+# Local folders for code that is not Spark (analysis, dashboard, serving)
+RAW_DIR = Path(os.environ.get("CITYFLOW_RAW_DIR", ROOT / "data" / "raw"))
+LAKE_DIR = ROOT / "lake"
+EXPORT_DIR = Path(os.environ.get("CITYFLOW_EXPORT_DIR", ROOT / "lake" / "gold"))
 REPORTS = ROOT / "reports"
 FIGURES = REPORTS / "figures"
 
@@ -29,6 +71,7 @@ PG_DSN = os.environ.get(
 
 KAFKA_BOOTSTRAP = os.environ.get("KAFKA_BOOTSTRAP", "localhost:9092")
 KAFKA_TOPIC_TRIPS = os.environ.get("KAFKA_TOPIC_TRIPS", "cityflow.trips")
+KAFKA_PACKAGE = "org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.3"
 
 # Study windows. Congestion pricing (the Central Business District Tolling
 # Program) started on 5 January 2025. We compare the same calendar months
@@ -41,6 +84,7 @@ CRZ_START_DATE = "2025-01-05"
 TRAIN_END = "2025-05-01"   # train on everything before May 2025
 VALID_END = "2025-06-01"   # May 2025 = validation, June 2025 = test
 TEST_END = "2025-07-01"
+FORECAST_HORIZONS = (1, 2, 3)
 
 # Data-quality thresholds used in the Silver layer.
 MAX_TRIP_MINUTES = 180
@@ -51,8 +95,11 @@ MAX_FARE = 1000
 
 
 def ensure_dirs() -> None:
-    for d in (RAW_DIR, BRONZE, SILVER, GOLD, FIGURES):
+    for d in (EXPORT_DIR, FIGURES):
         d.mkdir(parents=True, exist_ok=True)
+    for u in (RAW, BRONZE, SILVER, GOLD, META, REFERENCE):
+        if u.is_local:
+            u.local_path.mkdir(parents=True, exist_ok=True)
 
 
 def to_local(ts):

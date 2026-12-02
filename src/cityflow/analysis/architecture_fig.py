@@ -25,7 +25,9 @@ def arrow(ax, a, b, color=INK2):
 
 def main():
     fig, ax = plt.subplots(figsize=(12, 5.6))
-    ax.set_xlim(0, 12); ax.set_ylim(0, 5.6); ax.axis("off")
+    ax.set_xlim(0, 12)
+    ax.set_ylim(0, 5.6)
+    ax.axis("off")
     for x, lab in [(0.95, "SOURCES"), (3.35, "INGEST"), (6.15, "PROCESS + STORE"), (9.0, "SERVE"), (11.05, "USE")]:
         ax.text(x, 5.35, lab, ha="center", fontsize=8.5, color=INK2, weight="bold")
     w, h = 1.8, 0.85
@@ -53,8 +55,10 @@ def main():
     arrow(ax, (9.9, 3.07), (10.15, 3.07))
     ax.text(6.4, 2.45, "baseline for\nanomaly scores", fontsize=7.5, color=INK2, va="center")
     ax.text(3.35, 0.95, "replay of real trips\n(1% sent late)", fontsize=7.5, color=INK2, ha="center", va="top")
-    ax.plot([5.1, 5.5], [0.35, 0.35], color=BLUE, lw=2); ax.text(5.6, 0.35, "batch path (monthly)", va="center", fontsize=8.5, color=INK)
-    ax.plot([7.6, 8.0], [0.35, 0.35], color=ORANGE, lw=2); ax.text(8.1, 0.35, "streaming path (every 5 s)", va="center", fontsize=8.5, color=INK)
+    ax.plot([5.1, 5.5], [0.35, 0.35], color=BLUE, lw=2)
+    ax.text(5.6, 0.35, "batch path (monthly)", va="center", fontsize=8.5, color=INK)
+    ax.plot([7.6, 8.0], [0.35, 0.35], color=ORANGE, lw=2)
+    ax.text(8.1, 0.35, "streaming path (every 5 s)", va="center", fontsize=8.5, color=INK)
     ax.text(10.15, 0.35, "All services: Docker Compose", fontsize=8.5, color=INK2, va="center")
     fig.savefig(config.FIGURES / "fig_architecture.png", dpi=200, bbox_inches="tight", facecolor="white")
 

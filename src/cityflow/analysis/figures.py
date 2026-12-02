@@ -25,7 +25,7 @@ plt.rcParams.update({
     "axes.spines.top": False, "axes.spines.right": False, "axes.spines.left": False,
     "legend.frameon": False, "figure.dpi": 100, "savefig.dpi": 200, "savefig.bbox": "tight",
 })
-G, OUT = config.GOLD, config.FIGURES
+G, OUT = config.EXPORT_DIR, config.FIGURES
 TAXI = ["yellow", "green"]
 
 
@@ -52,7 +52,7 @@ def toll_effects(cong):
         rows += [("Uber/Lyft speed in zone (Jan)", cong["speed"]["fhvhv_january"]["did"])]
     rows += [("Subway entries, zone stations", cong["subway"]["did_vs_rest_of_system"])]
     fig, ax = plt.subplots(figsize=(7.5, 3.6))
-    for i, (lab, r) in enumerate(rows[::-1]):
+    for i, (_lab, r) in enumerate(rows[::-1]):
         c = BLUE if r["effect_pct"] >= 0 else RED
         ax.plot(r["ci95_pct"], [i, i], color=MUTED, lw=2, solid_capstyle="round")
         ax.scatter(r["effect_pct"], i, s=60, color=c, zorder=3, edgecolor="white", linewidth=1.5)
@@ -214,7 +214,8 @@ def change_map():
         m.dropna(subset=["chg"]).plot(ax=ax, column="chg", cmap="RdBu", norm=norm, edgecolor="white", linewidth=0.3)
         outline.boundary.plot(ax=ax, color=INK, linewidth=1.2)
         if bounds:
-            ax.set_xlim(bounds[0], bounds[2]); ax.set_ylim(bounds[1], bounds[3])
+            ax.set_xlim(bounds[0], bounds[2])
+            ax.set_ylim(bounds[1], bounds[3])
         ax.set_axis_off()
         ax.set_title(title, fontsize=10)
     sm = plt.cm.ScalarMappable(norm=norm, cmap="RdBu")
@@ -244,8 +245,7 @@ def forecast_figs(fc):
     ax.set_title("Forecast accuracy vs. the 'same hour last week' baseline")
     _save(fig, "fig_forecast_accuracy")
 
-    f = pd.read_parquet(G / "forecast_test_h1")
-    f["target_ts"] = config.to_local(f.target_ts)
+    f = pd.read_csv(G / "forecast_test_h1.csv", parse_dates=["target_ts"])
     zones = pd.read_csv(G / "zone_centroids.csv").set_index("zone_id")
     zid = f.groupby("zone_id").target.sum().idxmax()
     s = f[(f.zone_id == zid)].sort_values("target_ts")
@@ -284,8 +284,15 @@ def quality():
 def main():
     cong = json.loads((config.REPORTS / "results_congestion.json").read_text())
     wx = json.loads((config.REPORTS / "results_weather.json").read_text())
-    toll_effects(cong); event_study(cong); speed_by_hour(); weekly_yoy(); subway_yoy()
-    weather_bars(wx); demand_heatmap(); change_map(); quality()
+    toll_effects(cong)
+    event_study(cong)
+    speed_by_hour()
+    weekly_yoy()
+    subway_yoy()
+    weather_bars(wx)
+    demand_heatmap()
+    change_map()
+    quality()
     p = config.REPORTS / "results_forecast.json"
     if p.exists():
         forecast_figs(json.loads(p.read_text()))

@@ -16,12 +16,14 @@ from __future__ import annotations
 
 import argparse
 import json
-from pathlib import Path
 from datetime import timedelta
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from pyspark.sql import DataFrame, functions as F, types as T
+from pyspark.sql import DataFrame
+from pyspark.sql import functions as F
+from pyspark.sql import types as T
 
 from cityflow import config
 from cityflow.spark_utils import get_spark
@@ -46,12 +48,12 @@ MIN_TRIPS_FOR_SURGE = 20
 MIN_EXPECTED_FOR_DROP = 10.0
 
 
-def read_source(spark, source: str, path: str) -> DataFrame:
+def read_source(spark, source: str, path: str, starting_offsets: str = "latest") -> DataFrame:
     if source == "kafka":
         raw = (spark.readStream.format("kafka")
                .option("kafka.bootstrap.servers", config.KAFKA_BOOTSTRAP)
                .option("subscribe", config.KAFKA_TOPIC_TRIPS)
-               .option("startingOffsets", "latest")
+               .option("startingOffsets", starting_offsets)
                .option("maxOffsetsPerTrigger", 200000)
                .load())
         ev = raw.select(F.from_json(F.col("value").cast("string"), EVENT_SCHEMA).alias("e")).select("e.*")
@@ -128,6 +130,29 @@ class Writer:
             pdf.to_csv(d / f"{pd.Timestamp.now().value}.csv", index=False)
 
 
+def zone_windows(events: DataFrame) -> DataFrame:
+    """15-minute event-time windows per pickup zone, with a watermark for late data."""
+    return (
+        events.withWatermark("event_ts", WATERMARK)
+        .groupBy(F.col("pu_zone").alias("zone_id"), F.window("event_ts", "15 minutes").alias("w"))
+        .agg(F.count("*").alias("trips"), F.avg("fare").alias("avg_fare"))
+        .select("zone_id", F.col("w.start").alias("window_start"),
+                F.col("w.end").alias("window_end"), "trips", "avg_fare")
+    )
+
+
+def start_queries(events: DataFrame, writer: Writer, checkpoints: str, trigger: str):
+    """Two queries on one stream: raw accounting and windowed anomaly scoring."""
+    q_raw = (events.writeStream.foreachBatch(writer.raw_batch).queryName("raw_events")
+             .option("checkpointLocation", str(checkpoints) + "/raw")
+             .trigger(processingTime=trigger).start())
+    q_win = (zone_windows(events).writeStream.outputMode("update").queryName("zone_windows")
+             .foreachBatch(writer.window_batch)
+             .option("checkpointLocation", str(checkpoints) + "/windows")
+             .trigger(processingTime=trigger).start())
+    return q_raw, q_win
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--source", choices=["kafka", "files"], default="kafka")
@@ -137,40 +162,21 @@ def main() -> None:
     ap.add_argument("--run-seconds", type=int, default=0, help="stop after N seconds (0 = forever)")
     args = ap.parse_args()
 
-    extra = {}
-    if args.source == "kafka":
-        extra["spark.jars.packages"] = "org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.3"
+    extra = {"spark.jars.packages": config.KAFKA_PACKAGE} if args.source == "kafka" else {}
     spark = get_spark("cityflow-stream", extra)
     spark.conf.set("spark.sql.shuffle.partitions", "8")
-    baseline = pd.read_csv(config.GOLD / "anomaly_baseline.csv")
-    writer = Writer(args.sink, baseline)
-    ck = config.LAKE_DIR / "_checkpoints"
-
+    writer = Writer(args.sink, pd.read_csv(config.EXPORT_DIR / "anomaly_baseline.csv"))
     if args.source == "files":
         Path(args.path).mkdir(parents=True, exist_ok=True)
     events = read_source(spark, args.source, args.path)
-
-    q_raw = (events.writeStream.foreachBatch(writer.raw_batch)
-             .option("checkpointLocation", str(ck / "raw"))
-             .trigger(processingTime=args.trigger).start())
-
-    windows = (
-        events.withWatermark("event_ts", WATERMARK)
-        .groupBy(F.col("pu_zone").alias("zone_id"), F.window("event_ts", "15 minutes").alias("w"))
-        .agg(F.count("*").alias("trips"), F.avg("fare").alias("avg_fare"))
-        .select("zone_id", F.col("w.start").alias("window_start"),
-                F.col("w.end").alias("window_end"), "trips", "avg_fare")
-    )
-    q_win = (windows.writeStream.outputMode("update").foreachBatch(writer.window_batch)
-             .option("checkpointLocation", str(ck / "windows"))
-             .trigger(processingTime=args.trigger).start())
+    q_raw, q_win = start_queries(events, writer, str(config.LAKE_DIR / "_checkpoints"), args.trigger)
 
     if args.run_seconds:
         q_win.awaitTermination(args.run_seconds)
         for q in (q_raw, q_win):
             p = q.lastProgress
             if p:
-                print(json.dumps({"query": q.name or q.id, "inputRowsPerSecond": p.get("inputRowsPerSecond"),
+                print(json.dumps({"query": q.name, "inputRowsPerSecond": p.get("inputRowsPerSecond"),
                                   "processedRowsPerSecond": p.get("processedRowsPerSecond"),
                                   "watermark": p.get("eventTime", {}).get("watermark")}))
             q.stop()

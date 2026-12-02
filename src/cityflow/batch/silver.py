@@ -10,9 +10,10 @@ from __future__ import annotations
 import argparse
 import json
 
-from pyspark.sql import DataFrame, functions as F
+from pyspark.sql import DataFrame
+from pyspark.sql import functions as F
 
-from cityflow import config
+from cityflow import config, fs
 from cityflow.spark_utils import get_spark, track_stage
 
 SILVER_COLUMNS = [
@@ -98,11 +99,18 @@ def quality_rules(df: DataFrame) -> dict:
     }
 
 
+def merge_quality(existing: list[dict], new: list[dict]) -> list[dict]:
+    """Replace the (service, month) rows that were just re-processed; keep the rest."""
+    fresh = {(r["service"], r["year_month"]) for r in new}
+    kept = [q for q in existing if (q["service"], q["year_month"]) not in fresh]
+    return sorted(kept + new, key=lambda r: (r["service"], r["year_month"]))
+
+
 def build_silver(spark, months: list[str] | None = None) -> None:
     frames = []
     for service in ("yellow", "green", "fhvhv"):
         path = config.BRONZE / f"trips_{service}"
-        if not path.exists():
+        if not fs.exists(spark, path):
             continue
         b = spark.read.parquet(str(path))
         if months:
@@ -127,23 +135,20 @@ def build_silver(spark, months: list[str] | None = None) -> None:
         bad_any = bad_any | F.col(f"_bad_{name}")
     flagged = flagged.withColumn("_bad", bad_any).cache()
 
-    with track_stage("silver.quality") as metrics:
+    with track_stage("silver.quality", spark) as metrics:
         agg = flagged.groupBy("service", "year_month").agg(
             F.count("*").alias("rows_in"),
             F.sum(F.col("_bad").cast("int")).alias("rows_rejected"),
             *[F.sum(F.col(f"_bad_{n}").cast("int")).alias(n) for n in rules],
         ).orderBy("service", "year_month")
         quality = [r.asDict() for r in agg.collect()]
-        out = config.GOLD / "pipeline_quality.json"
-        out.parent.mkdir(parents=True, exist_ok=True)
-        existing = json.loads(out.read_text()) if out.exists() and months else []
-        keep = [q for q in existing if (q["service"], q["year_month"]) not in
-                {(r["service"], r["year_month"]) for r in quality}]
-        out.write_text(json.dumps(keep + quality, indent=1))
+        out = config.META / "pipeline_quality.json"
+        existing = json.loads(fs.read_text(spark, out)) if months and fs.exists(spark, out) else []
+        fs.write_text(spark, out, json.dumps(merge_quality(existing, quality), indent=1))
         metrics["rows_in"] = sum(q["rows_in"] for q in quality)
         metrics["rows_rejected"] = sum(q["rows_rejected"] for q in quality)
 
-    with track_stage("silver.trips") as metrics:
+    with track_stage("silver.trips", spark) as metrics:
         clean = flagged.where(~F.col("_bad")).select(*SILVER_COLUMNS)
         (
             clean.repartition("service", "year_month")

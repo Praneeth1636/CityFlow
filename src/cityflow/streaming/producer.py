@@ -25,8 +25,8 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 import pyarrow as pa
-import pyarrow.dataset as ds
 import pyarrow.compute as pc
+import pyarrow.dataset as ds
 
 from cityflow import config
 
@@ -46,7 +46,8 @@ def load_trips(start: str, days: int, services: list[str]):
     frames = []
     for s in services:
         for ym in months:
-            p = config.SILVER / "trips" / f"service={s}" / f"year_month={ym}"
+            # the replay reads a local copy of Silver (on a cluster run, pull one week first)
+            p = Path(config.SILVER.local_path) / "trips" / f"service={s}" / f"year_month={ym}"
             if not p.exists():
                 continue
             t = ds.dataset(str(p), format="parquet").to_table(columns=FIELDS[1:])
@@ -113,6 +114,36 @@ def to_event(r, i):
     }
 
 
+def schedule(rows: list[dict], sim_step: timedelta, late_fraction: float = 0.0,
+             seed: int = 7):
+    """Yield (sim_time, batch, n_late) per tick, replaying rows in pickup order.
+
+    Each tick advances simulated time by `sim_step` and releases every trip that
+    started before it. A `late_fraction` of trips is held back 10-40 simulated
+    minutes and released later, the way delayed meter uploads arrive.
+    """
+    if not rows:
+        return
+    rng = random.Random(seed)
+    rows = sorted(rows, key=lambda r: r["pickup_ts"])
+    sim_t = rows[0]["pickup_ts"].replace(tzinfo=None)
+    held: list[tuple[datetime, dict]] = []
+    i = 0
+    while i < len(rows) or held:
+        sim_t += sim_step
+        batch = []
+        while i < len(rows) and rows[i]["pickup_ts"].replace(tzinfo=None) < sim_t:
+            ev = to_event(rows[i], i)
+            if rng.random() < late_fraction:
+                held.append((sim_t + timedelta(minutes=rng.uniform(10, 40)), ev))
+            else:
+                batch.append(ev)
+            i += 1
+        due = [e for (when, e) in held if when <= sim_t]
+        held = [(w, e) for (w, e) in held if w > sim_t]
+        yield sim_t, batch + due, len(due)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--sink", choices=["kafka", "files"], default="kafka")
@@ -130,30 +161,13 @@ def main() -> None:
     print(f"replaying {len(rows):,} trips from {args.start} for {args.days} day(s) at {args.speedup}x")
     sink = KafkaSink(config.KAFKA_BOOTSTRAP, config.KAFKA_TOPIC_TRIPS) if args.sink == "kafka" \
         else FileSink(args.out)
-    rng = random.Random(7)
-
-    sim_step = timedelta(seconds=args.tick_seconds * args.speedup)
-    sim_t = rows[0]["pickup_ts"].replace(tzinfo=None)
-    held: list[tuple[datetime, dict]] = []
-    i, tick, sent, late = 0, 0, 0, 0
+    sent = late = 0
     t0 = time.time()
-    while i < len(rows) or held:
-        sim_t += sim_step
-        batch = []
-        while i < len(rows) and rows[i]["pickup_ts"].replace(tzinfo=None) < sim_t:
-            ev = to_event(rows[i], i)
-            if rng.random() < args.late_fraction:
-                held.append((sim_t + timedelta(minutes=rng.uniform(10, 40)), ev))
-            else:
-                batch.append(ev)
-            i += 1
-        due = [e for (when, e) in held if when <= sim_t]
-        held = [(w, e) for (w, e) in held if w > sim_t]
-        late += len(due)
-        batch.extend(due)
+    step = timedelta(seconds=args.tick_seconds * args.speedup)
+    for tick, (sim_t, batch, n_late) in enumerate(schedule(rows, step, args.late_fraction), 1):
         sink.send(batch)
         sent += len(batch)
-        tick += 1
+        late += n_late
         if tick % 30 == 0:
             rate = sent / (time.time() - t0)
             print(f"sim {sim_t:%Y-%m-%d %H:%M} | sent {sent:,} ({rate:,.0f} ev/s) | late {late}")

@@ -10,15 +10,14 @@ from __future__ import annotations
 
 from pyspark.sql import functions as F
 
-from cityflow import config
+from cityflow import config, fs
 from cityflow.spark_utils import get_spark, track_stage
 
 START, END = config.CRZ_START_DATE, config.TRAIN_END
 
 
-def build() -> None:
-    spark = get_spark("cityflow-anomaly-baseline")
-    with track_stage("ml.anomaly_baseline") as m:
+def build(spark) -> None:
+    with track_stage("ml.anomaly_baseline", spark) as m:
         t = spark.read.parquet(str(config.SILVER / "trips")).where(
             F.col("service").isin("yellow", "green")
             & (F.col("pickup_ts") >= F.lit(START)) & (F.col("pickup_ts") < F.lit(END)))
@@ -38,11 +37,17 @@ def build() -> None:
             .select("zone_id", "dow", "hour", "mean_15m", "std_15m")
         )
         base.write.mode("overwrite").parquet(str(config.GOLD / "anomaly_baseline"))
-        base.toPandas().to_csv(config.GOLD / "anomaly_baseline.csv", index=False)
+        fs.write_text(spark, config.EXPORT / "anomaly_baseline.csv",
+                      base.toPandas().to_csv(index=False))
         m["rows_out"] = base.count()
-        m["weeks"] = round(n_weeks, 1)
+        m["weeks"] = round(float(n_weeks), 1)
+
+
+def main() -> None:
+    spark = get_spark("cityflow-anomaly-baseline")
+    build(spark)
     spark.stop()
 
 
 if __name__ == "__main__":
-    build()
+    main()

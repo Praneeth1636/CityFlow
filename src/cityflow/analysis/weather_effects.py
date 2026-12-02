@@ -23,7 +23,7 @@ HOLIDAYS = pd.to_datetime([
 
 
 def run() -> dict:
-    cw = pd.read_csv(config.GOLD / "citywide_hour.csv", parse_dates=["hour_ts"])
+    cw = pd.read_csv(config.EXPORT_DIR / "citywide_hour.csv", parse_dates=["hour_ts"])
     taxi = cw[cw.service.isin(["yellow", "green"])].groupby("hour_ts").agg(
         trips=("trips", "sum"), speed=("median_speed_mph", "mean"),
         precipitation=("precipitation", "first"), snowfall=("snowfall", "first"),
@@ -62,20 +62,9 @@ def run() -> dict:
         eff["r2"] = float(res.rsquared)
         out[name] = eff
 
-    # Busiest zones and hour profile (for the report's demand section)
-    zh = pd.read_parquet(config.GOLD / "zone_hour")
-    zones = pd.read_csv(config.GOLD / "zone_centroids.csv")
-    tz = zh[zh.service.isin(["yellow", "green"])].groupby(["zone_id", "service"]).trips.sum().unstack(fill_value=0)
-    tz["total"] = tz.sum(axis=1)
-    top = tz.sort_values("total", ascending=False).head(15).reset_index().merge(
-        zones[["zone_id", "zone", "borough"]], on="zone_id")
-    top.to_csv(config.GOLD / "top_zones.csv", index=False)
+    # Busiest zones (computed in Spark by gold.top_zones)
+    top = pd.read_csv(config.EXPORT_DIR / "top_zones.csv")
     out["top_zones"] = top[["zone", "borough", "total"]].head(10).to_dict("records")
-    zh["hour_ts"] = config.to_local(zh.hour_ts)
-    zh["dow"], zh["hour"] = zh.hour_ts.dt.dayofweek, zh.hour_ts.dt.hour
-    prof = zh[zh.service.isin(["yellow", "green"])].groupby(["dow", "hour"]).trips.sum() / \
-        zh[zh.service.isin(["yellow", "green"])].hour_ts.dt.normalize().nunique() * 7
-    prof.reset_index().to_csv(config.GOLD / "hour_profile.csv", index=False)
 
     (config.REPORTS / "results_weather.json").write_text(json.dumps(out, indent=1, default=str))
     return out

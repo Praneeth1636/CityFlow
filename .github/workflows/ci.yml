@@ -1,0 +1,104 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  tests:
+    name: Lint + unit/Spark tests (with PostgreSQL)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: cityflow
+          POSTGRES_PASSWORD: cityflow
+          POSTGRES_DB: cityflow
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U cityflow" --health-interval 5s --health-retries 20
+    env:
+      CITYFLOW_PG_DSN: postgresql://cityflow:cityflow@localhost:5432/cityflow
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11", cache: pip }
+      - run: pip install -e ".[dev]"
+      - run: ruff check src tests dashboard airflow
+      - run: pytest -m "not integration"
+
+  kafka-streaming:
+    name: Integration - Kafka -> Spark Structured Streaming -> PostgreSQL
+    runs-on: ubuntu-latest
+    services:
+      kafka:
+        image: apache/kafka:3.8.0   # single-node KRaft broker on localhost:9092
+        ports: ["9092:9092"]
+        options: >-
+          --health-cmd "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list"
+          --health-interval 10s --health-retries 20
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: cityflow
+          POSTGRES_PASSWORD: cityflow
+          POSTGRES_DB: cityflow
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U cityflow" --health-interval 5s --health-retries 20
+    env:
+      CITYFLOW_PG_DSN: postgresql://cityflow:cityflow@localhost:5432/cityflow
+      KAFKA_BOOTSTRAP: localhost:9092
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11", cache: pip }
+      - run: pip install -e ".[dev]"
+      - run: pytest -m integration -v
+
+  airflow:
+    name: Airflow DAG loads and validates
+    runs-on: ubuntu-latest
+    env:
+      AIRFLOW_HOME: /tmp/airflow
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DAGS_FOLDER: ${{ github.workspace }}/airflow/dags
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11", cache: pip }
+      - run: |
+          pip install "apache-airflow==2.10.3" \
+            --constraint "https://raw.githubusercontent.com/apache/airflow/constraints-2.10.3/constraints-3.11.txt"
+          pip install pytest   # the DAG test needs no Spark; keep Airflow's pinned deps intact
+      - run: airflow db migrate
+      - run: airflow dags list | tee /tmp/dags.txt && grep -q cityflow_monthly_batch /tmp/dags.txt
+      - run: airflow tasks list cityflow_monthly_batch
+      - run: pytest tests/test_dag.py -v
+
+  docker:
+    name: Docker image builds and compose stack is valid
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp .env.example .env
+      - run: docker compose config --quiet
+      - run: docker compose build
+      - name: Start PostgreSQL + Kafka from the compose file and check they are healthy
+        run: |
+          docker compose up -d --wait postgres kafka
+          docker compose ps
+          docker compose exec -T postgres psql -U cityflow -d cityflow -c "select 1"
+          docker compose exec -T kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list
+      - if: always()
+        run: docker compose down -v
