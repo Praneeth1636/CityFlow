@@ -1,0 +1,22 @@
+{"stage": "ml.forecast_h1", "started_at": "2026-12-02T22:27:45.236656+00:00", "error": "AnalysisException()", "seconds": 1.63, "status": "failed"}
+{"stage": "ml.anomaly_baseline", "started_at": "2026-12-02T22:28:15.263525+00:00", "error": "AnalysisException()", "seconds": 1.5, "status": "failed"}
+{"stage": "export", "started_at": "2026-12-02T22:28:42.842879+00:00", "exported": {"runs": 2}, "seconds": 0.32, "status": "success"}
+{"stage": "bronze.fhvhv", "started_at": "2026-12-02T22:34:03.385641+00:00", "files": 2, "rows_out": 40069596, "seconds": 69.94, "status": "success"}
+{"stage": "bronze.green", "started_at": "2026-12-02T22:35:13.350885+00:00", "files": 12, "rows_out": 643214, "seconds": 13.51, "status": "success"}
+{"stage": "bronze.yellow", "started_at": "2026-12-02T22:35:26.902297+00:00", "files": 12, "rows_out": 44415477, "seconds": 39.49, "status": "success"}
+{"stage": "bronze.reference", "started_at": "2026-12-02T22:36:06.406836+00:00", "weather_rows": 13128, "subway_hourly_borough_rows": 34844, "subway_daily_station_rows": 152550, "seconds": 18.49, "status": "success"}
+{"stage": "silver.quality", "started_at": "2026-12-02T22:39:16.630387+00:00", "rows_in": 85128287, "rows_rejected": 4822515, "seconds": 93.51, "status": "success"}
+{"stage": "silver.trips", "started_at": "2026-12-02T22:40:50.165032+00:00", "rows_out": 80305772, "seconds": 140.59, "status": "success"}
+{"stage": "gold.crz_zones", "started_at": "2026-12-02T22:45:55.851650+00:00", "rows_out": 265, "crz_zone_count": 38, "seconds": 17.87, "status": "success"}
+{"stage": "gold.zone_hour", "started_at": "2026-12-02T22:46:14.148794+00:00", "rows_out": 1668340, "seconds": 93.06, "status": "success"}
+{"stage": "gold.zone_day", "started_at": "2026-12-02T22:47:47.230412+00:00", "rows_out": 171510, "seconds": 19.8, "status": "success"}
+{"stage": "gold.segment_hour", "started_at": "2026-12-02T22:48:07.054468+00:00", "rows_out": 65877, "seconds": 30.2, "status": "success"}
+{"stage": "gold.flow_day", "started_at": "2026-12-02T22:48:37.278199+00:00", "rows_out": 2665, "seconds": 5.0, "status": "success"}
+{"stage": "gold.citywide_hour", "started_at": "2026-12-02T22:48:42.322548+00:00", "rows_out": 18903, "seconds": 12.58, "status": "success"}
+{"stage": "gold.station_day", "started_at": "2026-12-02T22:48:54.928136+00:00", "rows_out": 152550, "seconds": 11.11, "status": "success"}
+{"stage": "gold.top_zones", "started_at": "2026-12-02T22:49:06.073545+00:00", "rows_out": 15, "seconds": 3.98, "status": "success"}
+{"stage": "gold.hour_profile", "started_at": "2026-12-02T22:49:10.074601+00:00", "rows_out": 168, "seconds": 5.15, "status": "success"}
+{"stage": "ml.forecast_h1", "started_at": "2026-12-02T22:51:51.365207+00:00", "train_rows": 1341504, "valid_rows": 151776, "test_rows": 146880, "test_mae": 5.2238, "baseline_mae": 6.3261, "seconds": 811.03, "status": "success"}
+{"stage": "ml.forecast_h2", "started_at": "2026-12-02T23:05:22.821874+00:00", "train_rows": 1341504, "valid_rows": 151776, "test_rows": 146880, "test_mae": 5.4324, "baseline_mae": 6.3261, "seconds": 921.79, "status": "success"}
+{"stage": "ml.forecast_h3", "started_at": "2026-12-02T23:20:44.624704+00:00", "train_rows": 1341504, "valid_rows": 151776, "test_rows": 146880, "test_mae": 5.4709, "baseline_mae": 6.3261, "seconds": 701.18, "status": "success"}
+{"stage": "ml.anomaly_baseline", "started_at": "2026-12-02T23:35:02.185308+00:00", "rows_out": 38194, "weeks": 16.6, "seconds": 36.52, "status": "success"}

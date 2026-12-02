@@ -1,0 +1,275 @@
+{
+ "h1": {
+  "validation": {
+   "gbt": {
+    "mae": 5.2783,
+    "rmse": 14.637,
+    "wape": 0.1957,
+    "mape_ge10": 0.2304,
+    "n": 151776
+   },
+   "seasonal_naive": {
+    "mae": 6.6188,
+    "rmse": 18.021,
+    "wape": 0.2453,
+    "mape_ge10": 0.3098,
+    "n": 151776
+   }
+  },
+  "test": {
+   "gbt": {
+    "mae": 5.2238,
+    "rmse": 14.4322,
+    "wape": 0.1984,
+    "mape_ge10": 0.2248,
+    "n": 146880
+   },
+   "seasonal_naive": {
+    "mae": 6.3261,
+    "rmse": 16.4408,
+    "wape": 0.2402,
+    "mape_ge10": 0.2873,
+    "n": 146880
+   }
+  },
+  "test_by_segment": {
+   "crz": {
+    "gbt": {
+     "mae": 13.6302,
+     "rmse": 25.0558,
+     "wape": 0.1708,
+     "mape_ge10": 0.2029,
+     "n": 27360
+    },
+    "seasonal_naive": {
+     "mae": 16.5694,
+     "rmse": 28.8918,
+     "wape": 0.2077,
+     "mape_ge10": 0.2652,
+     "n": 27360
+    }
+   },
+   "other": {
+    "gbt": {
+     "mae": 3.2995,
+     "rmse": 10.5953,
+     "wape": 0.234,
+     "mape_ge10": 0.2486,
+     "n": 119520
+    },
+    "seasonal_naive": {
+     "mae": 3.9812,
+     "rmse": 11.8782,
+     "wape": 0.2823,
+     "mape_ge10": 0.3114,
+     "n": 119520
+    }
+   }
+  },
+  "feature_importance": {
+   "y_week": 0.1849,
+   "y_t": 0.1194,
+   "hour": 0.0887,
+   "subway_t": 0.0875,
+   "temperature_2m": 0.0851,
+   "y_day": 0.0694,
+   "y_2week": 0.0581,
+   "dow": 0.0531,
+   "y_t2": 0.0422,
+   "zone_level": 0.0367,
+   "month": 0.0337,
+   "precipitation": 0.0329,
+   "roll24": 0.0285,
+   "holiday": 0.0277,
+   "in_crz": 0.0164,
+   "y_t1": 0.0121,
+   "snowfall": 0.0102,
+   "is_weekend": 0.0068,
+   "post_crz": 0.0064
+  },
+  "zones_modelled": 204,
+  "test_mae_improvement_pct": 17.4
+ },
+ "h2": {
+  "validation": {
+   "gbt": {
+    "mae": 5.4778,
+    "rmse": 15.032,
+    "wape": 0.2031,
+    "mape_ge10": 0.2433,
+    "n": 151776
+   },
+   "seasonal_naive": {
+    "mae": 6.6188,
+    "rmse": 18.021,
+    "wape": 0.2453,
+    "mape_ge10": 0.3098,
+    "n": 151776
+   }
+  },
+  "test": {
+   "gbt": {
+    "mae": 5.4324,
+    "rmse": 14.819,
+    "wape": 0.2063,
+    "mape_ge10": 0.2415,
+    "n": 146880
+   },
+   "seasonal_naive": {
+    "mae": 6.3261,
+    "rmse": 16.4408,
+    "wape": 0.2402,
+    "mape_ge10": 0.2873,
+    "n": 146880
+   }
+  },
+  "test_by_segment": {
+   "crz": {
+    "gbt": {
+     "mae": 14.2098,
+     "rmse": 25.4774,
+     "wape": 0.1781,
+     "mape_ge10": 0.2191,
+     "n": 27360
+    },
+    "seasonal_naive": {
+     "mae": 16.5694,
+     "rmse": 28.8918,
+     "wape": 0.2077,
+     "mape_ge10": 0.2652,
+     "n": 27360
+    }
+   },
+   "other": {
+    "gbt": {
+     "mae": 3.4232,
+     "rmse": 11.013,
+     "wape": 0.2428,
+     "mape_ge10": 0.2659,
+     "n": 119520
+    },
+    "seasonal_naive": {
+     "mae": 3.9812,
+     "rmse": 11.8782,
+     "wape": 0.2823,
+     "mape_ge10": 0.3114,
+     "n": 119520
+    }
+   }
+  },
+  "feature_importance": {
+   "y_week": 0.1355,
+   "y_day": 0.1009,
+   "hour": 0.0967,
+   "y_2week": 0.0936,
+   "temperature_2m": 0.091,
+   "dow": 0.0724,
+   "y_t": 0.0678,
+   "subway_t": 0.0677,
+   "month": 0.0469,
+   "precipitation": 0.0364,
+   "holiday": 0.0362,
+   "zone_level": 0.0351,
+   "roll24": 0.035,
+   "y_t2": 0.0302,
+   "in_crz": 0.0167,
+   "is_weekend": 0.0141,
+   "snowfall": 0.0091,
+   "y_t1": 0.0085,
+   "post_crz": 0.0061
+  },
+  "zones_modelled": 204,
+  "test_mae_improvement_pct": 14.1
+ },
+ "h3": {
+  "validation": {
+   "gbt": {
+    "mae": 5.5894,
+    "rmse": 15.2828,
+    "wape": 0.2072,
+    "mape_ge10": 0.2492,
+    "n": 151776
+   },
+   "seasonal_naive": {
+    "mae": 6.6188,
+    "rmse": 18.021,
+    "wape": 0.2453,
+    "mape_ge10": 0.3098,
+    "n": 151776
+   }
+  },
+  "test": {
+   "gbt": {
+    "mae": 5.4709,
+    "rmse": 14.7173,
+    "wape": 0.2077,
+    "mape_ge10": 0.2446,
+    "n": 146880
+   },
+   "seasonal_naive": {
+    "mae": 6.3261,
+    "rmse": 16.4408,
+    "wape": 0.2402,
+    "mape_ge10": 0.2873,
+    "n": 146880
+   }
+  },
+  "test_by_segment": {
+   "crz": {
+    "gbt": {
+     "mae": 14.3595,
+     "rmse": 25.3237,
+     "wape": 0.18,
+     "mape_ge10": 0.2247,
+     "n": 27360
+    },
+    "seasonal_naive": {
+     "mae": 16.5694,
+     "rmse": 28.8918,
+     "wape": 0.2077,
+     "mape_ge10": 0.2652,
+     "n": 27360
+    }
+   },
+   "other": {
+    "gbt": {
+     "mae": 3.4362,
+     "rmse": 10.9261,
+     "wape": 0.2437,
+     "mape_ge10": 0.2662,
+     "n": 119520
+    },
+    "seasonal_naive": {
+     "mae": 3.9812,
+     "rmse": 11.8782,
+     "wape": 0.2823,
+     "mape_ge10": 0.3114,
+     "n": 119520
+    }
+   }
+  },
+  "feature_importance": {
+   "y_week": 0.1288,
+   "temperature_2m": 0.1093,
+   "hour": 0.101,
+   "y_2week": 0.0975,
+   "y_day": 0.0916,
+   "dow": 0.0804,
+   "subway_t": 0.0569,
+   "month": 0.0545,
+   "y_t": 0.0508,
+   "precipitation": 0.0432,
+   "zone_level": 0.0348,
+   "holiday": 0.0328,
+   "roll24": 0.0322,
+   "in_crz": 0.0188,
+   "y_t2": 0.0178,
+   "is_weekend": 0.016,
+   "snowfall": 0.0144,
+   "y_t1": 0.0121,
+   "post_crz": 0.0072
+  },
+  "zones_modelled": 204,
+  "test_mae_improvement_pct": 13.5
+ }
+}

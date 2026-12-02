@@ -34,7 +34,7 @@ def test_every_allowed_module_exists():
         assert (ROOT / "src" / Path(*mod.split("."))).with_suffix(".py").exists(), mod
 
 
-@pytest.mark.parametrize("script", ["env.sh", "stage.sh", "submit.sh", "pull.sh"])
+@pytest.mark.parametrize("script", ["env.sh", "check.sh", "stage.sh", "submit.sh", "pull.sh"])
 def test_shell_scripts_parse(script):
     subprocess.run(["bash", "-n", str(ROOT / "scripts" / "dataproc" / script)], check=True)
 
@@ -43,3 +43,13 @@ def test_submit_stages_match_entry_point():
     text = (ROOT / "scripts" / "dataproc" / "submit.sh").read_text()
     for mod in run.ALLOWED:
         assert mod in text
+
+
+def test_spark_submit_detection_uses_the_launcher_gateway(monkeypatch):
+    # Under spark-submit the JVM is started first and its port handed to Python;
+    # SparkConf() in Python cannot see --master yet, so it must not be used.
+    from cityflow import spark_utils
+    monkeypatch.delenv("PYSPARK_GATEWAY_PORT", raising=False)
+    assert not spark_utils.launched_by_spark_submit()
+    monkeypatch.setenv("PYSPARK_GATEWAY_PORT", "45678")
+    assert spark_utils.launched_by_spark_submit()

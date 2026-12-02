@@ -1,0 +1,266 @@
+zone_id,borough,zone,service_zone,intra_trips,fee_share,in_crz_by_fee,in_crz
+148,Manhattan,Lower East Side,Yellow Zone,9191.0,0.9940158851049941,True,True
+243,Manhattan,Washington Heights North,Boro Zone,11313.0,0.0009723327145761513,False,False
+31,Bronx,Bronx Park,Boro Zone,44.0,0.0,False,False
+85,Brooklyn,Erasmus,Boro Zone,3486.0,0.001434308663224326,False,False
+137,Manhattan,Kips Bay,Yellow Zone,5059.0,0.9916979640245108,True,True
+251,Staten Island,Westerleigh,Boro Zone,1400.0,0.0,False,False
+65,Brooklyn,Downtown Brooklyn/MetroTech,Boro Zone,1924.0,0.014553014553014554,False,False
+53,Queens,College Point,Boro Zone,2492.0,0.0004012841091492777,False,False
+255,Brooklyn,Williamsburg (North Side),Boro Zone,9958.0,0.002912231371761398,False,False
+133,Brooklyn,Kensington,Boro Zone,2158.0,0.0004633920296570899,False,False
+78,Bronx,East Tremont,Boro Zone,5885.0,0.0,False,False
+108,Brooklyn,Gravesend,Boro Zone,1585.0,0.0,False,False
+155,Brooklyn,Marine Park/Mill Basin,Boro Zone,6460.0,0.00015479876160990713,False,False
+34,Brooklyn,Brooklyn Navy Yard,Boro Zone,98.0,0.02040816326530612,False,False
+193,Queens,Queensbridge/Ravenswood,Boro Zone,2457.0,0.005698005698005698,False,False
+211,Manhattan,SoHo,Yellow Zone,3456.0,0.9942129629629629,True,True
+101,Queens,Glen Oaks,Boro Zone,1667.0,0.0,False,False
+115,Staten Island,Grymes Hill/Clifton,Boro Zone,1413.0,0.0007077140835102619,False,False
+126,Bronx,Hunts Point,Boro Zone,4572.0,0.0004374453193350831,False,False
+81,Bronx,Eastchester,Boro Zone,4953.0,0.0,False,False
+28,Queens,Briarwood/Jamaica Hills,Boro Zone,3370.0,0.0008902077151335311,False,False
+183,Bronx,Pelham Bay,Boro Zone,947.0,0.0010559662090813093,False,False
+210,Brooklyn,Sheepshead Bay,Boro Zone,10928.0,9.150805270863836e-05,False,False
+76,Brooklyn,East New York,Boro Zone,61877.0,8.080546891413611e-05,False,False
+26,Brooklyn,Borough Park,Boro Zone,47202.0,0.0002330409728401339,False,False
+27,Queens,Breezy Point/Fort Tilden/Riis Beach,Boro Zone,37.0,0.0,False,False
+44,Staten Island,Charleston/Tottenville,Boro Zone,2571.0,0.0,False,False
+159,Bronx,Melrose South,Boro Zone,6803.0,0.00014699397324709687,False,False
+192,Queens,Queensboro Hill,Boro Zone,790.0,0.0,False,False
+253,Queens,Willets Point,Boro Zone,6.0,0.0,False,False
+103,Manhattan,Governor's Island/Ellis Island/Liberty Island,Yellow Zone,,0.0,False,False
+236,Manhattan,Upper East Side North,Yellow Zone,101353.0,0.005939636715242765,False,False
+12,Manhattan,Battery Park,Yellow Zone,12.0,0.9166666666666666,False,True
+223,Queens,Steinway,Boro Zone,18563.0,0.00026935301406022733,False,False
+91,Brooklyn,Flatlands,Boro Zone,10938.0,0.00018284878405558602,False,False
+222,Brooklyn,Starrett City,Boro Zone,937.0,0.0010672358591248667,False,False
+22,Brooklyn,Bensonhurst West,Boro Zone,9437.0,0.0002119317579739324,False,False
+128,Manhattan,Inwood Hill Park,Boro Zone,22.0,0.0,False,False
+209,Manhattan,Seaport,Yellow Zone,546.0,0.978021978021978,True,True
+122,Queens,Hollis,Boro Zone,1920.0,0.0,False,False
+230,Manhattan,Times Sq/Theatre District,Yellow Zone,24827.0,0.9947637652555685,True,True
+93,Queens,Flushing Meadows-Corona Park,Boro Zone,256.0,0.01171875,False,False
+157,Queens,Maspeth,Boro Zone,4033.0,0.0009918175055789735,False,False
+190,Brooklyn,Prospect Park,Boro Zone,88.0,0.011363636363636364,False,False
+225,Brooklyn,Stuyvesant Heights,Boro Zone,12910.0,0.0010069713400464755,False,False
+232,Manhattan,Two Bridges/Seward Park,Yellow Zone,2974.0,0.9653665097511769,True,True
+233,Manhattan,UN/Turtle Bay South,Yellow Zone,5884.0,0.9923521414004078,True,True
+246,Manhattan,West Chelsea/Hudson Yards,Yellow Zone,20516.0,0.9714856697211932,True,True
+111,Brooklyn,Green-Wood Cemetery,Boro Zone,4.0,0.0,False,False
+224,Manhattan,Stuy Town/Peter Cooper Village,Yellow Zone,439.0,0.9681093394077449,True,True
+47,Bronx,Claremont/Bathgate,Boro Zone,2775.0,0.0,False,False
+140,Manhattan,Lenox Hill East,Yellow Zone,19700.0,0.15050761421319797,False,False
+177,Brooklyn,Ocean Hill,Boro Zone,5932.0,0.0008428860418071476,False,False
+132,Queens,JFK Airport,Airports,22088.0,0.019195943498732344,False,False
+152,Manhattan,Manhattanville,Boro Zone,1484.0,0.005390835579514825,False,False
+185,Bronx,Pelham Parkway,Boro Zone,4616.0,0.0,False,False
+146,Queens,Long Island City/Queens Plaza,Boro Zone,1533.0,0.020221787345075015,False,False
+259,Bronx,Woodlawn/Wakefield,Boro Zone,8089.0,0.0,False,False
+1,EWR,Newark Airport,EWR,48.0,0.0,False,False
+206,Staten Island,Saint George/New Brighton,Boro Zone,11790.0,0.0,False,False
+52,Brooklyn,Cobble Hill,Boro Zone,472.0,0.006355932203389831,False,False
+212,Bronx,Soundview/Bruckner,Boro Zone,2476.0,0.0004038772213247173,False,False
+182,Bronx,Parkchester,Boro Zone,2718.0,0.0007358351729212656,False,False
+13,Manhattan,Battery Park City,Yellow Zone,3060.0,0.9650326797385621,True,True
+218,Queens,Springfield Gardens North,Boro Zone,3728.0,0.0,False,False
+6,Staten Island,Arrochar/Fort Wadsworth,Boro Zone,863.0,0.0,False,False
+16,Queens,Bayside,Boro Zone,6805.0,0.0,False,False
+86,Queens,Far Rockaway,Boro Zone,14558.0,0.0,False,False
+168,Bronx,Mott Haven/Port Morris,Boro Zone,11929.0,0.000670634587978875,False,False
+205,Queens,Saint Albans,Boro Zone,13196.0,7.578053955744165e-05,False,False
+3,Bronx,Allerton/Pelham Gardens,Boro Zone,4068.0,0.0,False,False
+142,Manhattan,Lincoln Square East,Yellow Zone,29397.0,0.45810797020104094,False,False
+178,Brooklyn,Ocean Parkway South,Boro Zone,1075.0,0.0,False,False
+20,Bronx,Belmont,Boro Zone,2630.0,0.0007604562737642585,False,False
+40,Brooklyn,Carroll Gardens,Boro Zone,1214.0,0.004942339373970346,False,False
+164,Manhattan,Midtown South,Yellow Zone,10885.0,0.9938447404685347,True,True
+169,Bronx,Mount Hope,Boro Zone,5323.0,0.0011271839188427579,False,False
+139,Queens,Laurelton,Boro Zone,6271.0,0.0,False,False
+94,Bronx,Fordham South,Boro Zone,1141.0,0.0008764241893076249,False,False
+250,Bronx,Westchester Village/Unionport,Boro Zone,3172.0,0.0006305170239596469,False,False
+57,Queens,Corona,Boro Zone,21.0,0.0,False,False
+54,Brooklyn,Columbia Street,Boro Zone,86.0,0.0,False,False
+120,Manhattan,Highbridge Park,Boro Zone,9.0,0.0,False,False
+96,Queens,Forest Park/Highland Park,Boro Zone,19.0,0.0,False,False
+235,Bronx,University Heights/Morris Heights,Boro Zone,5763.0,0.0005205622071837585,False,False
+48,Manhattan,Clinton East,Yellow Zone,28064.0,0.9957240592930444,True,True
+5,Staten Island,Arden Heights,Boro Zone,396.0,0.0,False,False
+163,Manhattan,Midtown North,Yellow Zone,12599.0,0.9946027462497024,True,True
+191,Queens,Queens Village,Boro Zone,9886.0,0.00010115314586283633,False,False
+258,Queens,Woodhaven,Boro Zone,7368.0,0.0,False,False
+19,Queens,Bellerose,Boro Zone,1313.0,0.0,False,False
+92,Queens,Flushing,Boro Zone,13919.0,0.00021553272505208708,False,False
+257,Brooklyn,Windsor Terrace,Boro Zone,1032.0,0.0009689922480620155,False,False
+64,Queens,Douglaston,Boro Zone,2578.0,0.0,False,False
+117,Queens,Hammels/Arverne,Boro Zone,7702.0,0.0,False,False
+227,Brooklyn,Sunset Park East,Boro Zone,4812.0,0.0029093931837073984,False,False
+41,Manhattan,Central Harlem,Boro Zone,13821.0,0.003111207582664062,False,False
+154,Brooklyn,Marine Park/Floyd Bennett Field,Boro Zone,24.0,0.0,False,False
+15,Queens,Bay Terrace/Fort Totten,Boro Zone,915.0,0.0,False,False
+43,Manhattan,Central Park,Yellow Zone,12266.0,0.34550790803848036,False,False
+262,Manhattan,Yorkville East,Yellow Zone,8787.0,0.016160236713326503,False,False
+112,Brooklyn,Greenpoint,Boro Zone,18523.0,0.0025913728877611617,False,False
+165,Brooklyn,Midwood,Boro Zone,7532.0,0.0,False,False
+179,Queens,Old Astoria,Boro Zone,5678.0,0.0017611835153222965,False,False
+189,Brooklyn,Prospect Heights,Boro Zone,1727.0,0.0023161551823972205,False,False
+207,Queens,Saint Michaels Cemetery/Woodside,Boro Zone,13.0,0.0,False,False
+37,Brooklyn,Bushwick South,Boro Zone,20828.0,0.0004801229114653351,False,False
+61,Brooklyn,Crown Heights North,Boro Zone,31725.0,0.0003782505910165485,False,False
+127,Manhattan,Inwood,Boro Zone,4030.0,0.0009925558312655087,False,False
+88,Manhattan,Financial District South,Yellow Zone,736.0,0.967391304347826,True,True
+197,Queens,Richmond Hill,Boro Zone,11129.0,0.0002695659987420253,False,False
+107,Manhattan,Gramercy,Yellow Zone,13659.0,0.9936305732484076,True,True
+202,Manhattan,Roosevelt Island,Boro Zone,345.0,0.017391304347826087,False,False
+263,Manhattan,Yorkville West,Yellow Zone,20289.0,0.007688895460594411,False,False
+9,Queens,Auburndale,Boro Zone,1428.0,0.0,False,False
+17,Brooklyn,Bedford,Boro Zone,15832.0,0.0006316321374431531,False,False
+231,Manhattan,TriBeCa/Civic Center,Yellow Zone,24293.0,0.9904910879677273,True,True
+72,Brooklyn,East Flatbush/Remsen Village,Boro Zone,8646.0,0.0005783021050196623,False,False
+175,Queens,Oakland Gardens,Boro Zone,770.0,0.0,False,False
+35,Brooklyn,Brownsville,Boro Zone,16334.0,0.00018366597281743602,False,False
+196,Queens,Rego Park,Boro Zone,2935.0,0.0017035775127768314,False,False
+217,Brooklyn,South Williamsburg,Boro Zone,9915.0,0.0005042864346949068,False,False
+229,Manhattan,Sutton Place/Turtle Bay North,Yellow Zone,11041.0,0.9951997101711801,True,True
+114,Manhattan,Greenwich Village South,Yellow Zone,6160.0,0.9928571428571429,True,True
+173,Queens,North Corona,Boro Zone,3271.0,0.0,False,False
+220,Bronx,Spuyten Duyvil/Kingsbridge,Boro Zone,8400.0,0.00011904761904761905,False,False
+4,Manhattan,Alphabet City,Yellow Zone,1115.0,0.9820627802690582,True,True
+55,Brooklyn,Coney Island,Boro Zone,12239.0,8.170602173380178e-05,False,False
+59,Bronx,Crotona Park,Boro Zone,14.0,0.0,False,False
+8,Queens,Astoria Park,Boro Zone,2.0,0.0,False,False
+100,Manhattan,Garment District,Yellow Zone,4846.0,0.992777548493603,True,True
+241,Bronx,Van Cortlandt Village,Boro Zone,5277.0,0.00018950161076369148,False,False
+161,Manhattan,Midtown Center,Yellow Zone,39607.0,0.9968439922235969,True,True
+23,Staten Island,Bloomfield/Emerson Hill,Boro Zone,5599.0,0.0,False,False
+39,Brooklyn,Canarsie,Boro Zone,40608.0,2.4625689519306542e-05,False,False
+49,Brooklyn,Clinton Hill,Boro Zone,5140.0,0.0031128404669260703,False,False
+176,Staten Island,Oakwood,Boro Zone,737.0,0.0013568521031207597,False,False
+7,Queens,Astoria,Boro Zone,29102.0,0.0008590474881451447,False,False
+162,Manhattan,Midtown East,Yellow Zone,20665.0,0.9956448100653279,True,True
+130,Queens,Jamaica,Boro Zone,18008.0,0.0003331852509995558,False,False
+238,Manhattan,Upper West Side North,Yellow Zone,24578.0,0.005940271787777687,False,False
+244,Manhattan,Washington Heights South,Boro Zone,16537.0,0.0012094092036040395,False,False
+84,Staten Island,Eltingville/Annadale/Prince's Bay,Boro Zone,1295.0,0.0,False,False
+136,Bronx,Kingsbridge Heights,Boro Zone,2067.0,0.0004837929366231253,False,False
+247,Bronx,West Concourse,Boro Zone,5489.0,0.0009109127345600292,False,False
+87,Manhattan,Financial District North,Yellow Zone,3138.0,0.9862970044614404,True,True
+171,Queens,Murray Hill-Queens,Boro Zone,3874.0,0.0,False,False
+51,Bronx,Co-Op City,Boro Zone,8723.0,0.0,False,False
+194,Manhattan,Randalls Island,Yellow Zone,36.0,0.05555555555555555,False,False
+69,Bronx,East Concourse/Concourse Village,Boro Zone,5971.0,0.0,False,False
+129,Queens,Jackson Heights,Boro Zone,28443.0,0.00021094821221390148,False,False
+166,Manhattan,Morningside Heights,Boro Zone,12749.0,0.002274688210840066,False,False
+97,Brooklyn,Fort Greene,Boro Zone,7734.0,0.0028445823635893457,False,False
+234,Manhattan,Union Sq,Yellow Zone,18053.0,0.9952362488229103,True,True
+239,Manhattan,Upper West Side South,Yellow Zone,35791.0,0.007907015730211506,False,False
+264,Unknown,N/A,N/A,,0.0,False,False
+63,Brooklyn,Cypress Hills,Boro Zone,6123.0,0.00032663726931242854,False,False
+10,Queens,Baisley Park,Boro Zone,4868.0,0.0008216926869350862,False,False
+77,Brooklyn,East New York/Pennsylvania Avenue,Boro Zone,3455.0,0.0008683068017366136,False,False
+102,Queens,Glendale,Boro Zone,4105.0,0.0,False,False
+50,Manhattan,Clinton West,Yellow Zone,4233.0,0.9851169383416017,True,True
+45,Manhattan,Chinatown,Yellow Zone,977.0,0.9907881269191402,True,True
+216,Queens,South Ozone Park,Boro Zone,24018.0,0.00016654176034640685,False,False
+38,Queens,Cambria Heights,Boro Zone,1627.0,0.0,False,False
+261,Manhattan,World Trade Center,Yellow Zone,1853.0,0.9692390717754992,True,True
+82,Queens,Elmhurst,Boro Zone,17735.0,0.0003946997462644488,False,False
+181,Brooklyn,Park Slope,Boro Zone,25562.0,0.0003520851263594398,False,False
+249,Manhattan,West Village,Yellow Zone,16682.0,0.9929864524637334,True,True
+167,Bronx,Morrisania/Melrose,Boro Zone,3490.0,0.0017191977077363897,False,False
+80,Brooklyn,East Williamsburg,Boro Zone,8448.0,0.0017755681818181818,False,False
+240,Bronx,Van Cortlandt Park,Boro Zone,278.0,0.0,False,False
+25,Brooklyn,Boerum Hill,Boro Zone,3983.0,0.005021340697966357,False,False
+73,Queens,East Flushing,Boro Zone,870.0,0.0,False,False
+245,Staten Island,West Brighton,Boro Zone,1617.0,0.0,False,False
+113,Manhattan,Greenwich Village North,Yellow Zone,7996.0,0.996248124062031,True,True
+237,Manhattan,Upper East Side South,Yellow Zone,104902.0,0.26404644334712396,False,False
+24,Manhattan,Bloomingdale,Yellow Zone,911.0,0.013172338090010977,False,False
+160,Queens,Middle Village,Boro Zone,4596.0,0.0004351610095735422,False,False
+70,Queens,East Elmhurst,Boro Zone,2142.0,0.006535947712418301,False,False
+62,Brooklyn,Crown Heights South,Boro Zone,4146.0,0.000482392667631452,False,False
+121,Queens,Hillcrest/Pomonok,Boro Zone,2949.0,0.0,False,False
+125,Manhattan,Hudson Sq,Yellow Zone,1379.0,0.9891225525743292,True,True
+156,Staten Island,Mariners Harbor,Boro Zone,6186.0,0.00048496605237633366,False,False
+143,Manhattan,Lincoln Square West,Yellow Zone,13343.0,0.22783481975567713,False,False
+219,Queens,Springfield Gardens South,Boro Zone,2697.0,0.0011123470522803114,False,False
+95,Queens,Forest Hills,Boro Zone,30271.0,0.000198209507449374,False,False
+29,Brooklyn,Brighton Beach,Boro Zone,3953.0,0.0,False,False
+226,Queens,Sunnyside,Boro Zone,13700.0,0.0012408759124087592,False,False
+21,Brooklyn,Bensonhurst East,Boro Zone,5091.0,0.0003928501276762915,False,False
+214,Staten Island,South Beach/Dongan Hills,Boro Zone,2372.0,0.0,False,False
+98,Queens,Fresh Meadows,Boro Zone,969.0,0.0,False,False
+195,Brooklyn,Red Hook,Boro Zone,1408.0,0.014204545454545454,False,False
+256,Brooklyn,Williamsburg (South Side),Boro Zone,8533.0,0.005156451423883745,False,False
+32,Bronx,Bronxdale,Boro Zone,2520.0,0.0,False,False
+60,Bronx,Crotona Park East,Boro Zone,1951.0,0.0005125576627370579,False,False
+90,Manhattan,Flatiron,Yellow Zone,9647.0,0.9934694723748315,True,True
+75,Manhattan,East Harlem South,Boro Zone,20091.0,0.0030361853566273455,False,False
+203,Queens,Rosedale,Boro Zone,8285.0,0.0,False,False
+221,Staten Island,Stapleton,Boro Zone,4163.0,0.00048042277203939464,False,False
+265,N/A,Outside of NYC,N/A,,0.0,False,False
+141,Manhattan,Lenox Hill West,Yellow Zone,29657.0,0.18329568061503188,False,False
+151,Manhattan,Manhattan Valley,Yellow Zone,6853.0,0.00890121114840216,False,False
+145,Queens,Long Island City/Hunters Point,Boro Zone,18993.0,0.0026325488337808666,False,False
+200,Bronx,Riverdale/North Riverdale/Fieldston,Boro Zone,5856.0,0.0005122950819672131,False,False
+56,Queens,Corona,Boro Zone,2740.0,0.000364963503649635,False,False
+109,Staten Island,Great Kills,Boro Zone,2906.0,0.0,False,False
+254,Bronx,Williamsbridge/Olinville,Boro Zone,12363.0,8.08865162177465e-05,False,False
+213,Bronx,Soundview/Castle Hill,Boro Zone,11110.0,0.00027002700270027,False,False
+228,Brooklyn,Sunset Park West,Boro Zone,12511.0,0.0002397889856925905,False,False
+170,Manhattan,Murray Hill,Yellow Zone,21476.0,0.9952970758055504,True,True
+105,Manhattan,Governor's Island/Ellis Island/Liberty Island,Yellow Zone,,0.0,False,False
+58,Bronx,Country Club,Boro Zone,116.0,0.0,False,False
+188,Brooklyn,Prospect-Lefferts Gardens,Boro Zone,15781.0,0.0005069387237817629,False,False
+11,Brooklyn,Bath Beach,Boro Zone,1354.0,0.0,False,False
+33,Brooklyn,Brooklyn Heights,Boro Zone,4597.0,0.005655862519034153,False,False
+204,Staten Island,Rossville/Woodrow,Boro Zone,626.0,0.0,False,False
+83,Queens,Elmhurst/Maspeth,Boro Zone,2634.0,0.002277904328018223,False,False
+110,Staten Island,Great Kills Park,Boro Zone,1.0,0.0,False,False
+150,Brooklyn,Manhattan Beach,Boro Zone,1381.0,0.0,False,False
+68,Manhattan,East Chelsea,Yellow Zone,29236.0,0.9956560404980161,True,True
+71,Brooklyn,East Flatbush/Farragut,Boro Zone,8316.0,0.0,False,False
+106,Brooklyn,Gowanus,Boro Zone,876.0,0.01141552511415525,False,False
+260,Queens,Woodside,Boro Zone,7211.0,0.000554708084870337,False,False
+116,Manhattan,Hamilton Heights,Boro Zone,5849.0,0.0020516327577363653,False,False
+147,Bronx,Longwood,Boro Zone,1549.0,0.0012911555842479018,False,False
+14,Brooklyn,Bay Ridge,Boro Zone,30421.0,9.861608757108576e-05,False,False
+198,Queens,Ridgewood,Boro Zone,13561.0,0.0003687043728338618,False,False
+123,Brooklyn,Homecrest,Boro Zone,8228.0,0.00012153621779290228,False,False
+158,Manhattan,Meatpacking/West Village West,Yellow Zone,5783.0,0.9854746671277883,True,True
+199,Bronx,Rikers Island,Boro Zone,,0.0,False,False
+242,Bronx,Van Nest/Morris Park,Boro Zone,6850.0,0.0,False,False
+135,Queens,Kew Gardens Hills,Boro Zone,2228.0,0.0,False,False
+248,Bronx,West Farms/Bronx River,Boro Zone,2023.0,0.0004943153732081067,False,False
+42,Manhattan,Central Harlem North,Boro Zone,23003.0,0.000999869582228405,False,False
+119,Bronx,Highbridge,Boro Zone,3689.0,0.0010843046896177825,False,False
+2,Queens,Jamaica Bay,Boro Zone,,0.0,False,False
+79,Manhattan,East Village,Yellow Zone,31233.0,0.9955175615534851,True,True
+201,Queens,Rockaway Park,Boro Zone,2492.0,0.0004012841091492777,False,False
+131,Queens,Jamaica Estates,Boro Zone,2708.0,0.00036927621861152144,False,False
+149,Brooklyn,Madison,Boro Zone,4818.0,0.0,False,False
+118,Staten Island,Heartland Village/Todt Hill,Boro Zone,2627.0,0.0,False,False
+124,Queens,Howard Beach,Boro Zone,4809.0,0.0,False,False
+30,Queens,Broad Channel,Boro Zone,24.0,0.0,False,False
+99,Staten Island,Freshkills Park,Boro Zone,3.0,0.0,False,False
+184,Bronx,Pelham Bay Park,Boro Zone,69.0,0.0,False,False
+66,Brooklyn,DUMBO/Vinegar Hill,Boro Zone,799.0,0.03879849812265332,False,False
+46,Bronx,City Island,Boro Zone,37.0,0.0,False,False
+67,Brooklyn,Dyker Heights,Boro Zone,2876.0,0.0003477051460361613,False,False
+186,Manhattan,Penn Station/Madison Sq West,Yellow Zone,6555.0,0.9926773455377574,True,True
+174,Bronx,Norwood,Boro Zone,7027.0,0.00014230823964707557,False,False
+215,Queens,South Jamaica,Boro Zone,4582.0,0.00043649061545176777,False,False
+172,Staten Island,New Dorp/Midland Beach,Boro Zone,1977.0,0.0,False,False
+252,Queens,Whitestone,Boro Zone,2669.0,0.0,False,False
+144,Manhattan,Little Italy/NoLiTa,Yellow Zone,4765.0,0.9928646379853096,True,True
+153,Manhattan,Marble Hill,Boro Zone,245.0,0.0,False,False
+18,Bronx,Bedford Park,Boro Zone,6862.0,0.0005829204313611193,False,False
+74,Manhattan,East Harlem North,Boro Zone,17091.0,0.0019308407934000352,False,False
+138,Queens,LaGuardia Airport,Airports,3463.0,0.05371065550101069,False,False
+104,Manhattan,Governor's Island/Ellis Island/Liberty Island,Yellow Zone,,0.0,False,False
+180,Queens,Ozone Park,Boro Zone,2284.0,0.0,False,False
+134,Queens,Kew Gardens,Boro Zone,4679.0,0.0012823252831801668,False,False
+36,Brooklyn,Bushwick North,Boro Zone,12176.0,0.0009855453350854138,False,False
+187,Staten Island,Port Richmond,Boro Zone,1583.0,0.0,False,False
+208,Bronx,Schuylerville/Edgewater Park,Boro Zone,9750.0,0.0,False,False
+89,Brooklyn,Flatbush/Ditmas Park,Boro Zone,18812.0,0.0005847331490537955,False,False

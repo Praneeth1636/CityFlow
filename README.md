@@ -39,7 +39,7 @@ All numbers come from `reports/results_*.json`; charts are in `reports/figures/`
 - Batch pipeline (Bronze → Silver → Gold → export), congestion study, weather analysis, 1/2/3-hour forecasts, anomaly baseline, PostgreSQL serving and dashboard: **run end to end on the real data**.
 - Airflow 2.10.3: the DAG loads with no import errors, and the export, analytics and publish tasks ran to SUCCESS on the real data.
 - Kafka → Spark Structured Streaming → PostgreSQL, the Airflow DAG and the Docker images are exercised by GitHub Actions on every push (see the CI badge and `.github/workflows/ci.yml`).
-- Cluster-ready: the same code runs on the NYU Dataproc cluster over HDFS ([docs/dataproc.md](docs/dataproc.md)).
+- **Ran end to end on the NYU Dataproc cluster** (YARN + HDFS): Bronze → Silver → Gold → 3 GBT forecasts → baseline → export on all 85.1 M trips. Row counts are identical to the local run, heavy stages run ~2× faster, and forecast accuracy matches within 1% ([docs/dataproc.md](docs/dataproc.md)).
 - 120+ automated tests on synthetic data that reproduces the real files' quirks (`make test`).
 
 ## Architecture

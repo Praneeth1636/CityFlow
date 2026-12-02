@@ -19,3 +19,4 @@ lake/_meta/runs/
 
 # large forecast exports (regenerate with make forecast export)
 lake/gold/forecast_test_h*.csv
+build/

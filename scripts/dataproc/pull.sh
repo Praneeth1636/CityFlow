@@ -5,8 +5,12 @@ set -euo pipefail
 source "$(dirname "$0")/env.sh"
 cd "$REPO_ROOT"
 ssh_master "rm -rf ${REMOTE_DIR}/exports && hdfs dfs -get ${EXPORT_URI} ${REMOTE_DIR}/exports"
-mkdir -p lake/gold reports /tmp/cityflow-pull
+# PULL_DIR=reports/dataproc keeps a cluster run apart from the local lake/gold tables
+PULL_DIR="${PULL_DIR:-lake/gold}"
+rm -rf /tmp/cityflow-pull && mkdir -p "$PULL_DIR" /tmp/cityflow-pull
 scp_from_master "${REMOTE_DIR}/exports" /tmp/cityflow-pull/
-cp /tmp/cityflow-pull/exports/* lake/gold/
-[ -f lake/gold/results_forecast.json ] && cp lake/gold/results_forecast.json reports/
-echo "pulled exports into lake/gold. Next: make analysis publish figures"
+cp /tmp/cityflow-pull/exports/* "$PULL_DIR"/
+if [ "$PULL_DIR" = "lake/gold" ] && [ -f lake/gold/results_forecast.json ]; then
+  mkdir -p reports && cp lake/gold/results_forecast.json reports/
+fi
+echo "pulled exports into $PULL_DIR. Next (for lake/gold): make analysis publish figures"

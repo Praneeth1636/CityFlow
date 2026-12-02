@@ -2,21 +2,23 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import time
 from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 
-from pyspark import SparkConf
 from pyspark.sql import SparkSession
 
 from cityflow import config, fs
 
 
 def launched_by_spark_submit() -> bool:
-    """Under spark-submit (or Dataproc) the JVM already carries spark.master."""
-    return SparkConf().contains("spark.master")
+    """True under spark-submit (YARN, Dataproc): the launcher has already started the
+    JVM and passes its gateway port to Python. Then --master and memory settings
+    come from spark-submit and must not be overridden here."""
+    return "PYSPARK_GATEWAY_PORT" in os.environ
 
 
 def get_spark(app_name: str, extra_conf: dict | None = None) -> SparkSession:
@@ -88,4 +90,4 @@ def track_stage(stage: str, spark=None):
         metrics["seconds"] = round(time.time() - t0, 2)
         metrics["status"] = status
         write_run(metrics, spark)
-        print(f"[cityflow] {stage}: {metrics}")
+        print(f"[cityflow] {stage}: {metrics}", flush=True)

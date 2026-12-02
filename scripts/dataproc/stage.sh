@@ -2,6 +2,7 @@
 # Put raw data, the station->zone reference and the packaged code on the cluster.
 #   NYU_NETID=pk3206 scripts/dataproc/stage.sh            # upload data/raw from this laptop
 #   NYU_NETID=pk3206 scripts/dataproc/stage.sh --fetch    # master downloads TLC files itself
+#   NYU_NETID=pk3206 scripts/dataproc/stage.sh --code-only  # only refresh the code zip
 set -euo pipefail
 source "$(dirname "$0")/env.sh"
 cd "$REPO_ROOT"
@@ -10,10 +11,12 @@ cd "$REPO_ROOT"
 rm -rf build/dataproc && mkdir -p build/dataproc
 (cd src && zip -qr ../build/dataproc/cityflow.zip cityflow -x '*/__pycache__/*')
 scp_to_master code build/dataproc/cityflow.zip scripts/dataproc/run.py
+if [[ "${1:-}" == "--code-only" ]]; then echo "code updated on ${DATAPROC_MASTER}"; exit 0; fi
 
-# 2. station -> taxi zone map (GeoPandas runs here) for Gold to read from HDFS
-PYTHONPATH=src python -m cityflow.batch.geo
-scp_to_master stage/reference lake/gold/station_zone.csv
+# 2. station -> taxi zone map for Gold to read from HDFS (built by GeoPandas on this
+#    machine; the repo already ships it, so this only reruns geo when it is missing)
+[ -f lake/reference/station_zone.csv ] || PYTHONPATH=src python3 -m cityflow.batch.geo
+scp_to_master stage/reference lake/reference/station_zone.csv
 ssh_master "hdfs dfs -mkdir -p ${LAKE_URI}/reference ${RAW_URI} && \
   hdfs dfs -put -f ${REMOTE_DIR}/stage/reference/station_zone.csv ${LAKE_URI}/reference/"
 
@@ -30,5 +33,6 @@ if [[ "${1:-}" == "--fetch" ]]; then
 else
   scp_to_master stage/raw data/raw/*_tripdata_*.parquet data/raw/*.csv
 fi
-ssh_master "hdfs dfs -put -f ${REMOTE_DIR}/stage/raw/* ${RAW_URI}/ && hdfs dfs -ls ${RAW_URI} | tail -n +2 | wc -l"
+ssh_master "hdfs dfs -put -f ${REMOTE_DIR}/stage/raw/* ${RAW_URI}/ && rm -rf ${REMOTE_DIR}/stage/raw && \
+  echo \"files in HDFS raw: \$(hdfs dfs -ls ${RAW_URI} | tail -n +2 | wc -l)\""
 echo "staged: raw data in ${RAW_URI}, code in ~/${REMOTE_DIR}/code on ${DATAPROC_MASTER}"

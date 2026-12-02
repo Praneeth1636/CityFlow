@@ -52,6 +52,49 @@ download the TLC files itself instead of uploading them from the laptop.
 | DiD, weather models, figures, PostgreSQL, dashboard | Laptop | Run on the exports, which are small |
 | Streaming (Kafka) | Docker Compose | Needs a Kafka broker; the cluster has none for students |
 
+## Run on the NYU cluster (2 Dec 2026)
+
+The batch pipeline ran end to end on `nyu-dataproc-m` (Dataproc 2.3, Spark 3.5.3, YARN,
+8 executors × 2 cores × 4 GB) over HDFS, on the full study window. Every row count
+matches the local run exactly, so the pipeline is deterministic across environments.
+
+| Stage | Rows (cluster = local) | Cluster, s | Local (1 machine), s |
+|---|---|---|---|
+| Bronze: yellow taxi (12 files) | 44,415,477 | 39 | 67 |
+| Bronze: Uber/Lyft (2 files) | 40,069,596 | 70 | – (landed one month at a time locally) |
+| Bronze: green taxi (12 files) | 643,214 | 14 | 7 |
+| Silver: quality rules | 85,128,287 in, 4,822,515 rejected | 94 | 189 |
+| Silver: clean trips | 80,305,772 | 141 | 168 |
+| Gold: zone × hour | 1,668,340 | 93 | 201 |
+| Gold: speed segments × hour | 65,877 | 30 | 73 |
+| Gold: zone × day | 171,510 | 20 | 33 |
+| Gold: CRZ zones inferred | 38 of 265 | 18 | 10 |
+
+| ML: GBT forecast, 1 h ahead | 1,341,504 train rows | 811 | 199 |
+| ML: GBT forecast, 2 h ahead | 1,341,504 train rows | 922 | – |
+| ML: GBT forecast, 3 h ahead | 1,341,504 train rows | 701 | 177 |
+| ML: anomaly baseline | 38,194 | 37 | 18 |
+| Export (13 tables, 22 run records) | – | 54 | – |
+
+The heavy shuffles (Silver quality, Gold zone-hour) run about 2× faster on the shared
+cluster. Small stages are dominated by job start-up. GBT training is the opposite case:
+60 boosting rounds per model, each a short Spark job, so per-job scheduling on a busy
+shared YARN cluster costs more than the parallelism saves at 1.3 M rows.
+
+**Forecast accuracy on the cluster** (test set, MAE in trips per zone-hour):
+
+| Horizon | Cluster GBT | Local GBT | Baseline (both) | Cluster gain | Local gain |
+|---|---|---|---|---|---|
+| 1 h | 5.22 | 5.17 | 6.33 | 17.4% | 18.2% |
+| 2 h | 5.43 | 5.40 | 6.33 | 14.1% | 14.6% |
+| 3 h | 5.47 | 5.44 | 6.33 | 13.5% | 14.0% |
+
+The baseline (same hour last week) is deterministic and identical to four decimals
+(6.3261), which confirms both runs scored exactly the same test rows. The GBT results
+differ by under 1%, because tree split candidates are computed per data partition and
+the cluster splits the data differently. The report quotes the local run; the cluster
+run's numbers are in `reports/dataproc/`.
+
 ## How it was tested
 
 `scripts/dataproc/run.py` is the cluster entry point: it sets the three variables from
