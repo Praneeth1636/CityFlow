@@ -1,0 +1,15 @@
+# raw data and big lake layers are rebuilt from source (see README)
+data/raw/
+data/split/
+lake/bronze/
+lake/silver/
+lake/models/
+lake/stream_in/
+lake/stream_out/
+lake/_checkpoints/
+lake/gold/*/
+__pycache__/
+.pytest_cache/
+*.pyc
+.env
+*.tgz

@@ -1,0 +1,196 @@
+{
+ "hours": 8710,
+ "taxi_trips": {
+  "rain": {
+   "pct": 5.768651835477492,
+   "ci95": [
+    4.430332177098654,
+    7.124122636351653
+   ],
+   "hours_with_condition": 877
+  },
+  "heavy_rain": {
+   "pct": 5.835092389462269,
+   "ci95": [
+    2.233895387046922,
+    9.563141839405976
+   ],
+   "hours_with_condition": 136
+  },
+  "snow": {
+   "pct": -0.5140520124324675,
+   "ci95": [
+    -3.8501843874451795,
+    2.9378349186623542
+   ],
+   "hours_with_condition": 175
+  },
+  "holiday": {
+   "pct": -1.604234622001329,
+   "ci95": [
+    -10.332623404145524,
+    7.9737917164599
+   ],
+   "hours_with_condition": 240
+  },
+  "temp_0_10C": {
+   "pct": 1.2059739223468022
+  },
+  "temp_25_30C": {
+   "pct": -2.72156429975592
+  },
+  "temp_above_30C": {
+   "pct": -0.9178346830321772
+  },
+  "temp_below_0C": {
+   "pct": 0.9219042795438506
+  },
+  "r2": 0.9627629049601896
+ },
+ "taxi_speed": {
+  "rain": {
+   "pct": -3.2484563008778022,
+   "ci95": [
+    -3.7710148125706056,
+    -2.723060105740549
+   ],
+   "hours_with_condition": 877
+  },
+  "heavy_rain": {
+   "pct": -4.5203604215830975,
+   "ci95": [
+    -5.549479787282457,
+    -3.4800279183968055
+   ],
+   "hours_with_condition": 136
+  },
+  "snow": {
+   "pct": -0.32741833883714333,
+   "ci95": [
+    -1.796197364461621,
+    1.1633283883245222
+   ],
+   "hours_with_condition": 175
+  },
+  "holiday": {
+   "pct": 14.857504345851805,
+   "ci95": [
+    12.381782182236794,
+    17.387765600344338
+   ],
+   "hours_with_condition": 240
+  },
+  "temp_0_10C": {
+   "pct": -0.46945735656767396
+  },
+  "temp_25_30C": {
+   "pct": -0.180835193929679
+  },
+  "temp_above_30C": {
+   "pct": -0.15010781796368375
+  },
+  "temp_below_0C": {
+   "pct": -1.969563714324628
+  },
+  "r2": 0.8900912713294797
+ },
+ "subway_entries": {
+  "rain": {
+   "pct": -2.3752675951755684,
+   "ci95": [
+    -3.182942324962782,
+    -1.5608550189302814
+   ],
+   "hours_with_condition": 877
+  },
+  "heavy_rain": {
+   "pct": -9.984164924662997,
+   "ci95": [
+    -11.92522033837177,
+    -8.000331134061735
+   ],
+   "hours_with_condition": 136
+  },
+  "snow": {
+   "pct": -2.639936944168828,
+   "ci95": [
+    -4.712277312237404,
+    -0.5225268181084575
+   ],
+   "hours_with_condition": 175
+  },
+  "holiday": {
+   "pct": -26.119436655464572,
+   "ci95": [
+    -31.36820176866778,
+    -20.469260885342248
+   ],
+   "hours_with_condition": 240
+  },
+  "temp_0_10C": {
+   "pct": -2.1294646073063634
+  },
+  "temp_25_30C": {
+   "pct": -2.1758603788105813
+  },
+  "temp_above_30C": {
+   "pct": -4.324255633456091
+  },
+  "temp_below_0C": {
+   "pct": -3.711600248213938
+  },
+  "r2": 0.9898413599223799
+ },
+ "top_zones": [
+  {
+   "zone": "Upper East Side South",
+   "borough": "Manhattan",
+   "total": 1925682
+  },
+  {
+   "zone": "Midtown Center",
+   "borough": "Manhattan",
+   "total": 1915033
+  },
+  {
+   "zone": "Upper East Side North",
+   "borough": "Manhattan",
+   "total": 1757426
+  },
+  {
+   "zone": "JFK Airport",
+   "borough": "Queens",
+   "total": 1662891
+  },
+  {
+   "zone": "Midtown East",
+   "borough": "Manhattan",
+   "total": 1381625
+  },
+  {
+   "zone": "Times Sq/Theatre District",
+   "borough": "Manhattan",
+   "total": 1373632
+  },
+  {
+   "zone": "Penn Station/Madison Sq West",
+   "borough": "Manhattan",
+   "total": 1341230
+  },
+  {
+   "zone": "Lincoln Square East",
+   "borough": "Manhattan",
+   "total": 1298909
+  },
+  {
+   "zone": "LaGuardia Airport",
+   "borough": "Queens",
+   "total": 1203038
+  },
+  {
+   "zone": "Murray Hill",
+   "borough": "Manhattan",
+   "total": 1152846
+  }
+ ]
+}

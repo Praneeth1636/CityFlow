@@ -1,0 +1,13 @@
+pyspark==3.5.3
+pandas>=2.0,<2.3
+pyarrow>=14
+numpy<2.1
+statsmodels>=0.14
+geopandas>=0.14
+shapely>=2.0
+psycopg2-binary>=2.9
+kafka-python-ng>=2.2
+streamlit>=1.38
+plotly>=5.20
+matplotlib>=3.8
+pytest>=8

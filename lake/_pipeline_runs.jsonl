@@ -1,0 +1,35 @@
+{"stage": "bronze.fhvhv", "started_at": "2026-12-01T23:38:01.899646+00:00", "files": 1, "rows_out": 19663930, "seconds": 64.77, "status": "success"}
+{"stage": "bronze.green", "started_at": "2026-12-01T23:39:06.672512+00:00", "files": 12, "rows_out": 643214, "seconds": 7.21, "status": "success"}
+{"stage": "bronze.yellow", "started_at": "2026-12-01T23:39:13.886341+00:00", "files": 12, "rows_out": 44415477, "seconds": 67.32, "status": "success"}
+{"stage": "bronze.reference", "started_at": "2026-12-01T23:40:21.212691+00:00", "weather_rows": 13128, "subway_hourly_borough_rows": 34844, "seconds": 4.38, "status": "success"}
+{"stage": "bronze.fhvhv", "started_at": "2026-12-01T23:42:42.392540+00:00", "files": 1, "rows_out": 20405666, "seconds": 71.28, "status": "success"}
+{"stage": "bronze.green", "started_at": "2026-12-01T23:43:53.677449+00:00", "files": 1, "rows_out": 48326, "seconds": 1.32, "status": "success"}
+{"stage": "bronze.yellow", "started_at": "2026-12-01T23:43:54.998868+00:00", "files": 1, "rows_out": 3475226, "seconds": 6.97, "status": "success"}
+{"stage": "bronze.reference", "started_at": "2026-12-01T23:44:01.971964+00:00", "weather_rows": 13128, "subway_hourly_borough_rows": 34844, "seconds": 4.56, "status": "success"}
+{"stage": "silver.quality", "started_at": "2026-12-01T23:44:23.708559+00:00", "rows_in": 85128287, "rows_rejected": 4822515, "seconds": 189.16, "status": "success"}
+{"stage": "gold.geo", "started_at": "2026-12-01T23:48:14.839064+00:00", "stations": 462, "stations_unmatched": 0, "zones": 263, "seconds": 3.58, "status": "success"}
+{"stage": "silver.trips", "started_at": "2026-12-01T23:47:32.864095+00:00", "rows_out": 80305772, "seconds": 167.62, "status": "success"}
+{"stage": "bronze.reference", "started_at": "2026-12-01T23:50:43.674357+00:00", "weather_rows": 13128, "subway_hourly_borough_rows": 34844, "subway_daily_station_rows": 152550, "seconds": 10.93, "status": "success"}
+{"stage": "gold.crz_zones", "started_at": "2026-12-01T23:51:07.309894+00:00", "rows_out": 265, "crz_zone_count": 36, "seconds": 9.81, "status": "success"}
+{"stage": "gold.zone_hour", "started_at": "2026-12-01T23:51:17.342938+00:00", "rows_out": 1668340, "seconds": 203.6, "status": "success"}
+{"stage": "gold.zone_day", "started_at": "2026-12-01T23:54:40.942148+00:00", "rows_out": 171510, "seconds": 33.8, "status": "success"}
+{"stage": "gold.segment_hour", "started_at": "2026-12-01T23:55:14.747490+00:00", "rows_out": 65867, "seconds": 72.69, "status": "success"}
+{"stage": "gold.flow_day", "started_at": "2026-12-01T23:56:27.442380+00:00", "rows_out": 2665, "seconds": 15.58, "status": "success"}
+{"stage": "gold.citywide_hour", "started_at": "2026-12-01T23:56:43.022848+00:00", "rows_out": 18903, "seconds": 32.5, "status": "success"}
+{"stage": "gold.station_day", "started_at": "2026-12-01T23:57:15.524229+00:00", "rows_out": 166338, "seconds": 3.16, "status": "success"}
+{"stage": "gold.geo", "started_at": "2026-12-01T23:57:47.971903+00:00", "stations": 424, "stations_unmatched": 0, "zones": 263, "seconds": 0.7, "status": "success"}
+{"stage": "gold.crz_zones", "started_at": "2026-12-01T23:57:55.247037+00:00", "rows_out": 265, "crz_zone_count": 38, "seconds": 9.52, "status": "success"}
+{"stage": "gold.zone_hour", "started_at": "2026-12-01T23:58:05.012003+00:00", "rows_out": 1668340, "seconds": 201.45, "status": "success"}
+{"stage": "gold.zone_day", "started_at": "2026-12-02T00:01:26.465050+00:00", "rows_out": 171510, "seconds": 33.44, "status": "success"}
+{"stage": "gold.segment_hour", "started_at": "2026-12-02T00:01:59.908719+00:00", "rows_out": 65877, "seconds": 73.48, "status": "success"}
+{"stage": "gold.flow_day", "started_at": "2026-12-02T00:03:13.390176+00:00", "rows_out": 2665, "seconds": 15.38, "status": "success"}
+{"stage": "gold.citywide_hour", "started_at": "2026-12-02T00:03:28.771006+00:00", "rows_out": 18903, "seconds": 34.73, "status": "success"}
+{"stage": "gold.station_day", "started_at": "2026-12-02T00:04:03.501800+00:00", "rows_out": 152550, "seconds": 3.02, "status": "success"}
+{"stage": "ml.forecast_h1", "started_at": "2026-12-02T00:04:24.148204+00:00", "train_rows": 1341504, "valid_rows": 151776, "test_rows": 146880, "test_mae": 5.2135, "baseline_mae": 6.3261, "seconds": 255.3, "status": "success"}
+{"stage": "ml.forecast_h3", "started_at": "2026-12-02T00:08:40.064614+00:00", "train_rows": 1341504, "valid_rows": 151776, "test_rows": 146880, "test_mae": 5.5701, "baseline_mae": 6.3261, "seconds": 186.71, "status": "success"}
+{"stage": "ml.anomaly_baseline", "started_at": "2026-12-02T00:12:02.078866+00:00", "rows_out": 38194, "weeks": "16.6", "seconds": 18.12, "status": "success"}
+{"stage": "serving.postgres", "started_at": "2026-12-02T00:21:10.352381+00:00", "zones": 265, "zone_day": 171510, "segment_day": 2870, "error": "UniqueViolation('duplicate key value violates unique constraint \"citywide_hour_pkey\"\\nDETAIL:  Key (hour_ts, service)=(2025-03-09 03:00:00, yellow) already exists.\\n')", "seconds": 3.52, "status": "failed"}
+{"stage": "serving.postgres", "started_at": "2026-12-02T00:21:29.668809+00:00", "zones": 265, "zone_day": 171510, "segment_day": 2870, "citywide_hour": 18899, "forecasts": 293760, "data_quality": 26, "pipeline_runs": 31, "seconds": 10.08, "status": "success"}
+{"stage": "ml.forecast_h1", "started_at": "2026-12-02T00:24:34.278764+00:00", "train_rows": 1341504, "valid_rows": 151776, "test_rows": 146880, "test_mae": 5.172, "baseline_mae": 6.3261, "seconds": 198.7, "status": "success"}
+{"stage": "ml.forecast_h3", "started_at": "2026-12-02T00:27:53.648171+00:00", "train_rows": 1341504, "valid_rows": 151776, "test_rows": 146880, "test_mae": 5.4419, "baseline_mae": 6.3261, "seconds": 176.71, "status": "success"}
+{"stage": "serving.postgres", "started_at": "2026-12-02T00:31:24.060365+00:00", "zones": 265, "zone_day": 171510, "segment_day": 2870, "citywide_hour": 18899, "forecasts": 293760, "data_quality": 26, "pipeline_runs": 34, "seconds": 10.36, "status": "success"}
