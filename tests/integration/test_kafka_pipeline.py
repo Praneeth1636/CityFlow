@@ -25,7 +25,7 @@ def kafka_spark():
         active.stop()
     s = (SparkSession.builder.master("local[2]").appName("cityflow-kafka-it")
          .config("spark.jars.packages", config.KAFKA_PACKAGE)
-         .config("spark.sql.session.timeZone", "America/New_York")
+         .config(map=config.SPARK_TZ_CONF)
          .config("spark.sql.shuffle.partitions", "4").getOrCreate())
     yield s
     s.stop()

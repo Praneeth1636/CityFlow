@@ -22,13 +22,14 @@ def launched_by_spark_submit() -> bool:
 def get_spark(app_name: str, extra_conf: dict | None = None) -> SparkSession:
     builder = (
         SparkSession.builder.appName(app_name)
-        .config("spark.sql.session.timeZone", "America/New_York")
         .config("spark.sql.parquet.datetimeRebaseModeInRead", "CORRECTED")
         .config("spark.sql.adaptive.enabled", "true")
         .config("spark.ui.showConsoleProgress", "false")
         .config("spark.sql.files.maxPartitionBytes", str(128 * 1024 * 1024))
         .config("spark.sql.shuffle.partitions", config.SPARK_SHUFFLE_PARTITIONS)
     )
+    for k, v in config.SPARK_TZ_CONF.items():
+        builder = builder.config(k, v)
     # A cluster submit decides master and memory; a plain `python -m` run uses ours.
     if not launched_by_spark_submit():
         builder = builder.master(config.SPARK_MASTER).config(

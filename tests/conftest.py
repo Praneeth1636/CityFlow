@@ -18,7 +18,7 @@ from cityflow import config  # noqa: E402
 def spark():
     from pyspark.sql import SparkSession
     s = (SparkSession.builder.master("local[2]").appName("cityflow-tests")
-         .config("spark.sql.session.timeZone", "America/New_York")
+         .config(map=config.SPARK_TZ_CONF)
          .config("spark.sql.shuffle.partitions", "4")
          .config("spark.ui.enabled", "false")
          .config("spark.ui.showConsoleProgress", "false")

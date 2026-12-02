@@ -17,7 +17,10 @@ for stage in "${STAGES[@]}"; do
   echo ">>> ${stage} (${module}) on YARN, ${SPARK_EXECUTORS} executors"
   ssh_master "cd ${REMOTE_DIR}/code && spark-submit --master yarn --deploy-mode client \
     --num-executors ${SPARK_EXECUTORS} --executor-cores 2 --executor-memory 4g --driver-memory 4g \
-    --conf spark.sql.session.timeZone=America/New_York --conf spark.sql.adaptive.enabled=true \
+    --conf spark.sql.session.timeZone=America/New_York \
+    --conf spark.driver.extraJavaOptions=-Duser.timezone=America/New_York \
+    --conf spark.executor.extraJavaOptions=-Duser.timezone=America/New_York \
+    --conf spark.executorEnv.TZ=America/New_York --conf spark.sql.adaptive.enabled=true \
     --py-files cityflow.zip run.py \
     --lake ${LAKE_URI} --raw ${RAW_URI} --export ${EXPORT_URI} ${module} 2>&1 | grep -v ' WARN '"
 done

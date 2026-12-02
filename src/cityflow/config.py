@@ -15,7 +15,22 @@ code read the small exports from EXPORT_DIR, a local folder (on a cluster run,
 from __future__ import annotations
 
 import os
+import time
 from pathlib import Path
+
+# All of CityFlow works in New York local time. Pin it for this process (and the
+# Spark JVM it starts) so results do not depend on the machine's clock setting:
+# CI runners and the Dataproc cluster run on UTC.
+TZ = "America/New_York"
+os.environ["TZ"] = TZ
+if hasattr(time, "tzset"):
+    time.tzset()
+SPARK_TZ_CONF = {
+    "spark.sql.session.timeZone": TZ,
+    "spark.driver.extraJavaOptions": f"-Duser.timezone={TZ}",
+    "spark.executor.extraJavaOptions": f"-Duser.timezone={TZ}",
+    "spark.executorEnv.TZ": TZ,
+}
 
 ROOT = Path(os.environ.get("CITYFLOW_HOME", Path(__file__).resolve().parents[2]))
 
@@ -110,4 +125,4 @@ def to_local(ts):
     ts = pd.to_datetime(ts)
     if ts.dt.tz is None:
         ts = ts.dt.tz_localize("UTC")
-    return ts.dt.tz_convert("America/New_York").dt.tz_localize(None)
+    return ts.dt.tz_convert(TZ).dt.tz_localize(None)
