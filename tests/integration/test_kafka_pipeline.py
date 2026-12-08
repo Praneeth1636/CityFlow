@@ -42,7 +42,17 @@ def test_trips_flow_from_kafka_through_spark_into_postgres(kafka_spark, tmp_path
     with pg.connect() as c, c.cursor() as cur:
         cur.execute("truncate live_zone_window, alerts, stream_batches")
 
-    # 1. produce one simulated hour of trips for two zones, plus a surge
+    # 1. start the stream first, as in the Docker stack: the topic does not exist yet,
+    #    so the job must create it rather than crash
+    assert stream_job.ensure_topic(config.KAFKA_BOOTSTRAP, topic) is True
+    assert stream_job.ensure_topic(config.KAFKA_BOOTSTRAP, topic) is False
+    baseline = pd.DataFrame([{"zone_id": z, "dow": d, "hour": h, "mean_15m": 5.0, "std_15m": 2.0}
+                             for z in (161, 162, 236) for d in range(1, 8) for h in range(24)])
+    writer = stream_job.Writer("postgres", baseline)
+    events = stream_job.read_source(kafka_spark, "kafka", "", starting_offsets="earliest")
+    q_raw, q_win = stream_job.start_queries(events, writer, str(tmp_path / "ck"), "2 seconds")
+
+    # 2. then produce one simulated hour of trips for two zones, plus a surge
     start = datetime(2031, 6, 9, 8, 0)
     rows = [{"service": "yellow", "pickup_ts": start + timedelta(seconds=30 * i),
              "dropoff_ts": start + timedelta(seconds=30 * i + 600), "pu_zone": 161 if i % 3 else 236,
@@ -54,12 +64,6 @@ def test_trips_flow_from_kafka_through_spark_into_postgres(kafka_spark, tmp_path
         sink.send(batch)
     sink.close()
 
-    # 2. stream them out of Kafka with the production job code
-    baseline = pd.DataFrame([{"zone_id": z, "dow": d, "hour": h, "mean_15m": 5.0, "std_15m": 2.0}
-                             for z in (161, 162, 236) for d in range(1, 8) for h in range(24)])
-    writer = stream_job.Writer("postgres", baseline)
-    events = stream_job.read_source(kafka_spark, "kafka", "", starting_offsets="earliest")
-    q_raw, q_win = stream_job.start_queries(events, writer, str(tmp_path / "ck"), "2 seconds")
     deadline = time.time() + 120
     while time.time() < deadline:
         q_raw.processAllAvailable()

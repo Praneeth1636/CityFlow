@@ -90,7 +90,7 @@ def _write_minimal_exports(d: Path):
         {"type": "Feature", "properties": {"LocationID": 161, "zone": "a", "borough": "Manhattan"},
          "geometry": {"type": "Polygon", "coordinates": [[[-73.99, 40.75], [-73.98, 40.75], [-73.98, 40.76], [-73.99, 40.75]]]}}]}))
     pd.DataFrame({"month": ["2024-01"], "coef_pct": [0.0], "lo": [0.0], "hi": [0.0]}).to_csv(
-        d / "event_study_taxi_dropoffs.csv", index=False)
+        d / "event_study_taxi_dropoffs_zone_level.csv", index=False)
 
 
 def test_dashboard_renders_every_tab_without_postgres(tmp_path, monkeypatch):

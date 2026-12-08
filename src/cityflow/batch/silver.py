@@ -133,7 +133,10 @@ def build_silver(spark, months: list[str] | None = None) -> None:
     bad_any = F.lit(False)
     for name in rules:
         bad_any = bad_any | F.col(f"_bad_{name}")
-    flagged = flagged.withColumn("_bad", bad_any).cache()
+    # Not cached: caching ~85M wide rows spilled to disk and was slower than
+    # reading the columnar Bronze files twice (once for the quality counts, which
+    # only need the rule columns, once for the write).
+    flagged = flagged.withColumn("_bad", bad_any)
 
     with track_stage("silver.quality", spark) as metrics:
         agg = flagged.groupBy("service", "year_month").agg(
@@ -160,7 +163,6 @@ def build_silver(spark, months: list[str] | None = None) -> None:
         metrics["rows_out"] = metrics_rows = sum(
             q["rows_in"] - q["rows_rejected"] for q in quality)
         print(f"silver rows written: {metrics_rows:,}")
-    flagged.unpersist()
 
 
 def main() -> None:

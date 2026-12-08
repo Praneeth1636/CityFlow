@@ -16,13 +16,14 @@ Study window: 5 Jan – 30 Jun 2025 vs the same days of 2024 (Uber/Lyft: January
 
 | Question | Result |
 |---|---|
-| Did the toll speed up traffic in the zone? | **Yes**: taxi trips within the zone +3.1% faster than the rest of Manhattan (95% CI +1.6 to +4.8); Uber/Lyft +3.9% |
-| Did it cut taxi trips into the zone? | **No**: taxi drop-offs +3.3% relative to the rest of Manhattan (CI +1.4 to +5.3) |
-| Uber/Lyft (riders pay $1.50)? | −3.4% pickups in the zone (January; CI −8.3 to +1.7, early read) |
-| Did riders switch to the subway? | No measurable shift: zone stations +8.0%, rest of system +9.0% |
-| Weather | Rain: taxi trips +5.8%, speed −3.2%; heavy rain: subway −10%; holidays: subway −26% |
-| Forecasting (Spark MLlib) | Error vs "same hour last week" (MAE 6.33 trips/zone-hour): 1 h ahead 5.17 (−18.2%), 2 h ahead 5.40 (−14.6%), 3 h ahead 5.44 (−14.0%) |
-| Live stream | Full-day replay (116,451 events): 18 alerts; flagged the Tony Awards after-show rush in Midtown at 9× normal demand |
+| Did the toll speed up traffic in the zone? | **Yes, modestly**: taxi trips inside the zone +3.1% faster relative to the rest of Manhattan (95% CI +1.6 to +4.8); Uber/Lyft +3.9% (January only). Possibly a lower bound if the comparison area also sped up (its raw speed moved −0.5%). |
+| Did it change taxi trips into the zone? | **No robust evidence either way.** The sign depends on the comparison group: +3.3% vs the rest of Manhattan (daily totals, CI +1.4 to +5.3), −1.1% zone by zone (CI −6.2 to +4.3), −17.0% vs zones outside Manhattan (CI −20.2 to −13.6). |
+| Is the comparison valid? | The zone/rest-of-Manhattan gap rises through the spring in **both** years (shape correlation 0.98), so it is seasonal and the same-month comparison removes it. But the 2025 premium shrinks from +4.4% in January to +0.7% in June, and without 2023 data a year-over-year trend can't be ruled out. |
+| Uber/Lyft (riders pay $1.50)? | −3.4% pickups in the zone (CI −8.3 to +1.7): January only, not significant. Uber/Lyft carry 86% of January trips in our data, so this is the biggest gap in the study. |
+| Did riders switch to the subway? | **Inconclusive.** MTA data counts entries only: a commuter who switches to the subway to reach the zone enters outside it, so this test cannot see the shift. The two estimators also disagree (−1.0% zone totals, +9.3% station by station; neither significant). |
+| Weather (HAC standard errors, rain excludes snow) | Rain: taxi trips +6.2%, taxi speed −3.3%, subway −2.1%; heavy rain: subway −9.3%; holidays: subway −26%, taxi speed +15% |
+| Forecasting (Spark MLlib) | 1 h ahead: MAE 5.46 trips/zone-hour, **3.6% better than the best simple baseline** (a blend of last hour and same hour last week, MAE 5.66) and 18.2% better than "same hour last week" alone. 2 h: 10.8% better than the best baseline; 3 h: 11.2%. |
+| Live stream | Full-day replay (116,451 events): 16 alerts (15 surges, 1 drop). Flagged the Tony Awards after-show rush in Midtown at about 10× normal demand. |
 
 ![Toll effects](reports/figures/fig_toll_effects.png)
 ![Architecture](reports/figures/fig_architecture.png)
@@ -31,16 +32,15 @@ Study window: 5 Jan – 30 Jun 2025 vs the same days of 2024 (Uber/Lyft: January
 
 All numbers come from `reports/results_*.json`; charts are in `reports/figures/`, and the small Gold tables behind them are in `lake/gold/*.csv`.
 
-**Deliverables:** business report and presentation slides (Claude artifacts; ask Praneeth for access): 
-[Report](https://claude.ai/artifact/RgLMPPQFKR8chpWGEnGW7p) · [Slides](https://claude.ai/artifact/FgbfxfPg73h5SK4SHw2xAt)
+**Deliverables:** [business report (PDF)](docs/CityFlow_Report.pdf) · [presentation slides (PDF)](docs/CityFlow_Slides.pdf)
 
 ### Status
 
 - Batch pipeline (Bronze → Silver → Gold → export), congestion study, weather analysis, 1/2/3-hour forecasts, anomaly baseline, PostgreSQL serving and dashboard: **run end to end on the real data**.
-- Airflow 2.10.3: the DAG loads with no import errors, and the export, analytics and publish tasks ran to SUCCESS on the real data.
+- Airflow 2.10.3: the DAG loads with no import errors; CI builds the Docker image, imports the DAG inside it and checks that each task's interpreter exists. Each monthly run sets `CITYFLOW_LATEST_MONTH`, which moves the study window and the forecast split forward with the new data.
 - Kafka → Spark Structured Streaming → PostgreSQL, the Airflow DAG and the Docker images are exercised by GitHub Actions on every push (see the CI badge and `.github/workflows/ci.yml`).
 - **Ran end to end on the NYU Dataproc cluster** (YARN + HDFS): Bronze → Silver → Gold → 3 GBT forecasts → baseline → export on all 85.1 M trips. Row counts are identical to the local run, heavy stages run ~2× faster, and forecast accuracy matches within 1% ([docs/dataproc.md](docs/dataproc.md)).
-- 120+ automated tests on synthetic data that reproduces the real files' quirks (`make test`).
+- 132 automated tests (131 unit and pipeline tests on synthetic data that reproduces the real files' quirks, plus a Kafka integration test). Locally 127 pass and 4 skip when PostgreSQL and Airflow aren't installed; CI runs them all.
 
 ## Architecture
 
@@ -80,20 +80,23 @@ All numbers come from `reports/results_*.json`; charts are in `reports/figures/`
 # 1. put the raw files in data/raw/ (see "Data" below), or download them:
 docker compose run --rm jobs make download
 
-# 2. start Postgres, Kafka, the Spark cluster, Airflow and the dashboard
-docker compose up -d --build
+# 2. build the image once, then start Postgres, Kafka, the Spark cluster, Airflow and the dashboard
+cp .env.example .env          # set AIRFLOW_ADMIN_PASSWORD and the Postgres password here
+docker compose build image
+docker compose up -d
 
 # 3. run the batch pipeline once (or trigger the DAG "cityflow_monthly_batch" in Airflow)
 docker compose --profile jobs run --rm jobs make batch
 
 # 4. live demo: replay June 2025 trips through Kafka into Spark Streaming
+#    (the stream job creates the Kafka topic itself if the producer hasn't yet)
 docker compose --profile stream up -d stream producer
 ```
 
 | UI | URL |
 |---|---|
 | Dashboard | http://localhost:8501 |
-| Airflow (admin / admin) | http://localhost:8080 |
+| Airflow (user `admin`, password `AIRFLOW_ADMIN_PASSWORD` from `.env`) | http://localhost:8080 |
 | Spark master | http://localhost:8081 |
 
 ### Option B: Laptop without Docker
@@ -128,6 +131,15 @@ Details, and what runs where: [docs/dataproc.md](docs/dataproc.md).
 | `make lint` | ruff |
 
 GitHub Actions runs four jobs on every push: tests (with PostgreSQL), Kafka streaming, Airflow DAG checks (`airflow dags list`, `tasks list`) and Docker build + compose health.
+
+## Limitations
+
+- **No 2023 data.** The design compares the same months of 2024 and 2025. That removes seasonality, but a trend running across both years would be read as a toll effect.
+- **Trip counts are not robust to the comparison group** (see the table above). We report the toll's effect on trips as unresolved, not as "no effect".
+- **Uber/Lyft is January only** (two FHVHV files, ~40 M rows), although they carry 86% of the trips in those months.
+- **Subway entries can't measure a switch into the zone**, because riders enter at their origin station.
+- **Speed spillover:** if lighter traffic in the zone also sped up the rest of Manhattan, the speed effect is understated.
+- **Forecast gain is small at 1 hour**: most of the skill comes from simply combining the last hour with the same hour last week; the model adds 3.6% on top of that at 1 h and about 11% at 2–3 h.
 
 ## Data (study window)
 

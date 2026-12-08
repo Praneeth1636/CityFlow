@@ -16,7 +16,10 @@ down to lake/gold/ on the laptop.
 """
 from __future__ import annotations
 
+import io
 import json
+
+import pandas as pd
 
 from cityflow import config, fs
 from cityflow.batch.gold import EXPORT_TABLES
@@ -39,6 +42,19 @@ def gather_runs(spark) -> list[dict]:
     return sorted(runs, key=lambda r: r.get("started_at", ""))
 
 
+def forecast_sample(spark) -> int:
+    """One week of 1-hour forecasts for the busiest zone: small enough to commit,
+    so `make figures` works on a fresh clone (the full test-month files are
+    gitignored)."""
+    f = pd.read_csv(io.StringIO(fs.read_text(spark, config.EXPORT / "forecast_test_h1.csv")),
+                    parse_dates=["target_ts"])
+    zid = f.groupby("zone_id").target.sum().idxmax()
+    start = f.target_ts.min().normalize() + pd.Timedelta(days=(7 - f.target_ts.min().dayofweek) % 7)
+    s = f[(f.zone_id == zid) & (f.target_ts >= start) & (f.target_ts < start + pd.Timedelta(days=7))]
+    fs.write_text(spark, config.EXPORT / "forecast_sample_h1.csv", s.to_csv(index=False))
+    return len(s)
+
+
 def export_all(spark) -> dict:
     out: dict = {}
     with track_stage("export", spark) as m:
@@ -49,6 +65,8 @@ def export_all(spark) -> dict:
             name = f"forecast_test_h{h}"
             if fs.exists(spark, config.GOLD / name):
                 out[name] = table_to_csv(spark, name, config.EXPORT / f"{name}.csv")
+                if h == 1:
+                    out["forecast_sample_h1"] = forecast_sample(spark)
         for meta in ("pipeline_quality.json", "results_forecast.json"):
             src = config.META / meta
             if fs.exists(spark, src):

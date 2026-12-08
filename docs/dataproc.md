@@ -69,9 +69,8 @@ matches the local run exactly, so the pipeline is deterministic across environme
 | Gold: speed segments × hour | 65,877 | 30 | 73 |
 | Gold: zone × day | 171,510 | 20 | 33 |
 | Gold: CRZ zones inferred | 38 of 265 | 18 | 10 |
-
 | ML: GBT forecast, 1 h ahead | 1,341,504 train rows | 811 | 199 |
-| ML: GBT forecast, 2 h ahead | 1,341,504 train rows | 922 | – |
+| ML: GBT forecast, 2 h ahead | 1,341,504 train rows | 922 | 196 (7 Dec retrain) |
 | ML: GBT forecast, 3 h ahead | 1,341,504 train rows | 701 | 177 |
 | ML: anomaly baseline | 38,194 | 37 | 18 |
 | Export (13 tables, 22 run records) | – | 54 | – |
@@ -92,8 +91,17 @@ shared YARN cluster costs more than the parallelism saves at 1.3 M rows.
 The baseline (same hour last week) is deterministic and identical to four decimals
 (6.3261), which confirms both runs scored exactly the same test rows. The GBT results
 differ by under 1%, because tree split candidates are computed per data partition and
-the cluster splits the data differently. The report quotes the local run; the cluster
-run's numbers are in `reports/dataproc/`.
+the cluster splits the data differently. The cluster
+run's metrics are in `reports/dataproc/results_forecast.json`.
+
+**Update (7 Dec 2026).** The model above used the weather and subway counts *at the
+target hour*, which a real forecast would not have. The current code uses weather at
+the forecast time and subway entries from 24 hours earlier, picks zones from the
+training months only, and adds stronger baselines. Retrained locally (1 h / 2 h / 3 h
+took 226 s / 196 s / 191 s): MAE 5.46 / 5.68 / 5.80, which is 3.6% / 10.8% / 11.2%
+better than the best simple baseline (a blend of the last hour and the same hour last
+week). The README and report quote these numbers; the table above is kept as the
+record of the cluster run.
 
 ## How it was tested
 

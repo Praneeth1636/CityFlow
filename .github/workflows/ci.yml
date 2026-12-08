@@ -94,11 +94,20 @@ jobs:
       - run: cp .env.example .env
       - run: docker compose config --quiet
       - run: docker compose build
+      - name: The image runs our code (python, a pipeline module, ruff)
+        run: |
+          docker compose run --rm --no-deps jobs python --version
+          docker compose run --rm --no-deps jobs python -m cityflow.batch.bronze --help
+          docker compose run --rm --no-deps jobs ruff --version
       - name: Start PostgreSQL + Kafka from the compose file and check they are healthy
         run: |
           docker compose up -d --wait postgres kafka
           docker compose ps
           docker compose exec -T postgres psql -U cityflow -d cityflow -c "select 1"
           docker compose exec -T kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list
+      - name: Airflow in the shared image loads the DAG, and its tasks find the interpreter
+        run: |
+          docker compose run --rm airflow bash -c "airflow db migrate >/dev/null && airflow dags list-import-errors && airflow dags list | grep cityflow_monthly_batch"
+          docker compose run --rm airflow bash -c "airflow tasks render cityflow_monthly_batch silver 2025-06-15 | grep -o '/[^ ]*python[0-9.]*' | head -1 | xargs test -x"
       - if: always()
         run: docker compose down -v

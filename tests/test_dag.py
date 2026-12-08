@@ -39,9 +39,24 @@ def test_dag_order_runs_export_before_analysis_and_publish():
 
 def test_dag_commands_reference_real_modules():
     _, src = _dag_tasks()
-    for mod in re.findall(r"python -m (cityflow[\w.]+)", src):
+    mods = re.findall(r"\{PY\} -m (cityflow[\w.]+)", src)
+    assert len(mods) >= 11
+    for mod in mods:
         path = ROOT / "src" / Path(*mod.split("."))
         assert path.with_suffix(".py").exists() or (path / "__main__.py").exists(), mod
+
+
+def test_no_command_relies_on_a_bare_python():
+    # The Spark base image has python3 only; "python -m" made every task fail.
+    _, src = _dag_tasks()
+    assert not re.search(r"[\"' ]python -m", src)
+    compose = (ROOT / "docker-compose.yml").read_text()
+    assert not re.search(r"(command:|>)\s*python -m", compose)
+
+
+def test_compose_builds_the_shared_image_once():
+    compose = (ROOT / "docker-compose.yml").read_text()
+    assert compose.count("dockerfile: docker/Dockerfile") == 1
 
 
 @pytest.mark.skipif(os.environ.get("AIRFLOW_HOME") is None, reason="Airflow not installed here")
@@ -50,3 +65,8 @@ def test_dag_imports_in_airflow():
     bag = DagBag(dag_folder=str(DAG_FILE.parent), include_examples=False)
     assert not bag.import_errors
     assert "cityflow_monthly_batch" in bag.dags
+
+
+def test_every_task_gets_the_month_it_processes():
+    src = DAG_FILE.read_text()
+    assert "CITYFLOW_LATEST_MONTH={MONTH}" in src

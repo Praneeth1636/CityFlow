@@ -97,7 +97,6 @@ def _read_out(lake, table):
 
 def test_window_scores_against_baseline_and_flags_a_surge(spark, lake):
     w = Writer("files", _baseline())
-    w.max_event = datetime(2025, 6, 9, 9, 0)
     w.window_batch(_windows(spark, {161: 60, 162: 10}), 0)
     out = _read_out(lake, "live_zone_window").set_index("zone_id")
     assert out.loc[162, "z_score"] < out.loc[161, "z_score"]
@@ -105,11 +104,25 @@ def test_window_scores_against_baseline_and_flags_a_surge(spark, lake):
     assert list(alerts.zone_id) == [161] and list(alerts.kind) == ["surge"]
 
 
-def test_citywide_busyness_scales_expected_demand(spark, lake):
+def test_citywide_busyness_comes_from_complete_windows(spark, lake):
     w = Writer("files", _baseline())
-    w.window_batch(_windows(spark, {161: 15, 162: 15}), 0)  # whole city 1.5x busier
+    w.window_batch(_windows(spark, {161: 15, 162: 15}), 0)   # whole city 1.5x busier
+    assert w.level == 1.0                                     # 08:00 window still open
+    later = datetime(2025, 6, 9, 8, 45)                       # pushes 08:00 past the watermark
+    w.window_batch(_windows(spark, {161: 15, 162: 15}, start=later), 1)
+    assert w.level == pytest.approx(1.5)
     out = _read_out(lake, "live_zone_window")
-    assert out.expected.iloc[0] == pytest.approx(15.0)
+    assert out[out.window_start == str(later)].expected.iloc[0] == pytest.approx(15.0)
+    assert _read_out(lake, "alerts").empty
+
+
+def test_half_filled_windows_do_not_inflate_surges(spark, lake):
+    # A window that has only just opened has few trips everywhere; it must not
+    # drag the busyness factor down and make a normal zone look like a surge.
+    w = Writer("files", _baseline())
+    w.window_batch(_windows(spark, {161: 2, 162: 2}), 0)
+    w.window_batch(_windows(spark, {161: 21, 162: 2}), 1)     # 161 normal-ish, 162 still filling
+    assert w.level == 1.0
     assert _read_out(lake, "alerts").empty
 
 
@@ -123,14 +136,22 @@ def test_small_surges_are_ignored(spark, lake):
 def test_drops_are_only_called_on_final_windows(spark, lake):
     base = _baseline().assign(mean_15m=40.0, std_15m=3.0)
     w = Writer("files", base)
-    w.level = 1.0
-    w.max_event = datetime(2025, 6, 9, 8, 20)  # window not yet past the watermark
     w.window_batch(_windows(spark, {161: 5, 162: 40}), 0)
-    assert _read_out(lake, "alerts").empty
-    w.max_event = datetime(2025, 6, 9, 9, 0)
-    w.window_batch(_windows(spark, {161: 5, 162: 40}), 1)
+    assert _read_out(lake, "alerts").empty                    # 08:00 not final yet
+    w.window_batch(_windows(spark, {161: 22, 162: 22}, start=datetime(2025, 6, 9, 8, 45)), 1)
     alerts = _read_out(lake, "alerts")
     assert list(alerts.kind) == ["drop"] and list(alerts.zone_id) == [161]
+    assert alerts.window_start.iloc[0] == "2025-06-09 08:00:00"
+
+
+def test_a_zone_with_no_trips_at_all_can_raise_a_drop(spark, lake):
+    # Spark emits no row for a zone with zero trips; the final check must still see it.
+    base = _baseline().assign(mean_15m=40.0, std_15m=3.0)
+    w = Writer("files", base)
+    w.window_batch(_windows(spark, {162: 60}), 0)             # 161 silent
+    w.window_batch(_windows(spark, {161: 30, 162: 30}, start=datetime(2025, 6, 9, 8, 45)), 1)
+    drops = _read_out(lake, "alerts").query("kind == 'drop'")
+    assert list(drops.zone_id) == [161] and drops.trips.iloc[0] == 0
 
 
 def test_raw_batch_counts_late_events(spark, lake):
@@ -174,3 +195,15 @@ def test_structured_streaming_end_to_end_with_file_source(spark, lake):
     final = windows.sort_values("trips").drop_duplicates(["zone_id", "window_start"], keep="last")
     assert final.trips.sum() == 160
     assert set(final.zone_id) == {161, 162}
+
+
+def test_a_late_update_never_reopens_a_closed_window(spark, lake):
+    # Spark can still send an update for a window after we have closed it; it must
+    # not come back as a new, nearly empty window full of "drops".
+    base = _baseline().assign(mean_15m=40.0, std_15m=3.0)
+    w = Writer("files", base)
+    w.window_batch(_windows(spark, {161: 40, 162: 40}), 0)
+    w.window_batch(_windows(spark, {161: 40, 162: 40}, start=datetime(2025, 6, 9, 8, 45)), 1)
+    w.window_batch(_windows(spark, {161: 41}), 2)            # late update for 08:00
+    w.window_batch(_windows(spark, {161: 40, 162: 40}, start=datetime(2025, 6, 9, 9, 30)), 3)
+    assert _read_out(lake, "alerts").empty

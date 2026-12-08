@@ -36,12 +36,14 @@ def upsert(table: str, df: pd.DataFrame, keys: list[str]) -> int:
 
 
 def replace(table: str, df: pd.DataFrame) -> int:
-    with connect() as conn, conn.cursor() as cur:
-        cur.execute(f"TRUNCATE {table}")
+    """Swap a table's contents in ONE transaction. DELETE (not TRUNCATE) keeps the
+    old rows visible to readers until the commit, so the dashboard never sees an
+    empty table mid-reload."""
     cols = list(df.columns)
     rows = [tuple(None if pd.isna(v) else (v.item() if hasattr(v, "item") else v) for v in r)
             for r in df.itertuples(index=False, name=None)]
     with connect() as conn, conn.cursor() as cur:
+        cur.execute(f"DELETE FROM {table}")
         psycopg2.extras.execute_values(
             cur, f"INSERT INTO {table} ({', '.join(cols)}) VALUES %s", rows, page_size=5000)
     return len(rows)

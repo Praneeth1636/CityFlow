@@ -92,3 +92,23 @@ def test_anomaly_baseline_counts_empty_windows(spark, lake, monkeypatch):
 
 def test_forecast_split_dates_are_ordered():
     assert config.TRAIN_END < config.VALID_END < config.TEST_END
+
+
+def test_weather_is_taken_at_t_and_subway_a_day_before(spark, tiny_gold):
+    # encode each hour's position in the value, so the join offset can be read back
+    hours = sorted(pd.to_datetime(tiny_gold.hour_ts.unique()))
+    code = {h: float(i) for i, h in enumerate(hours)}
+    spark.createDataFrame(pd.DataFrame({"time": [h.strftime("%Y-%m-%dT%H:%M") for h in hours],
+                                        "temperature_2m": [code[h] for h in hours],
+                                        "precipitation": 0.0, "snowfall": 0.0})) \
+        .write.mode("overwrite").parquet(config.BRONZE / "weather_hourly")
+    spark.createDataFrame(pd.DataFrame({"hour_ts": hours, "subway_entries": [code[h] for h in hours]})) \
+        .write.mode("overwrite").parquet(config.GOLD / "citywide_hour")
+    df = forecast.build_frame(spark, 3).toPandas()
+    df = df[df.hour_ts.isin(code) & df.target_ts.isin(code)]          # hours this fixture covers
+    assert len(df) > 0
+    assert (df.temperature_2m == df.hour_ts.map(code)).all()          # observed at t, not the target
+    prev = (df.hour_ts - pd.Timedelta(hours=24)).map(code)
+    ok = prev.notna()
+    assert ok.any() and (df.subway_t[ok] == prev[ok]).all()           # what MTA had published a day earlier
+    assert not (df.temperature_2m == df.target_ts.map(code)).any()

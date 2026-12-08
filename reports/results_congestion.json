@@ -325,7 +325,52 @@
    "n_units": 62
   },
   "pre_period_gap_trend_pct_per_month": 2.265731569448296,
-  "pre_period_gap_trend_p": 5.904650589066932e-05
+  "pre_period_gap_trend_p": 5.904650589066932e-05,
+  "parallel_trends": {
+   "gap_vs_jan2024_pct": {
+    "2024": {
+     "1": 0.0,
+     "2": 5.873840465668954,
+     "3": 11.828194078904398,
+     "4": 6.789807060293391,
+     "5": 7.639164514584946,
+     "6": 16.09416680730418
+    },
+    "2025": {
+     "1": 4.391411775283181,
+     "2": 10.823061931498684,
+     "3": 15.594694006199322,
+     "4": 10.10344928107962,
+     "5": 10.892155410141067,
+     "6": 16.878769242859782
+    }
+   },
+   "monthly_2025_minus_2024_pct": {
+    "1": 4.391411775283181,
+    "2": 4.674640538268358,
+    "3": 3.36811298645969,
+    "4": 3.1029574001527593,
+    "5": 3.0221257385506237,
+    "6": 0.6758327805202324
+   },
+   "within_year_shape_correlation": 0.9807310833717123,
+   "within_year_slope": {
+    "2024": {
+     "pct_per_month": 2.265731569448296,
+     "p": 5.904650589066932e-05
+    },
+    "2025": {
+     "pct_per_month": 1.545983442991539,
+     "p": 0.0037661945708487425
+    }
+   }
+  },
+  "robustness_dropoffs": {
+   "vs_rest_of_manhattan_daily_totals": 3.3167762817601005,
+   "vs_rest_of_manhattan_zone_level": -1.1051024805643914,
+   "vs_zones_outside_manhattan": -16.960876748229808,
+   "verdict": "sign depends on the comparison group: no robust evidence of a change in taxi drop-offs in the zone"
+  }
  },
  "fhvhv_january": {
   "raw_pickups": {
@@ -457,9 +502,11 @@
    "within_crz_peak_post_mph": 8.522621055258039,
    "within_crz_offpeak_pre_mph": 9.02346878282512,
    "within_crz_offpeak_post_mph": 9.377968918229817
-  }
+  },
+  "caveat": "The comparison area (rest of Manhattan) shares streets and traffic with the zone; if lighter zone traffic also sped it up, the difference-in-differences understates the toll's effect on speed. Read the estimate as a lower bound."
  },
  "subway": {
+  "caveat": "MTA counts turnstile entries only, so a commuter who switches to the subway to reach the zone enters outside it and is counted in the comparison group. The test cannot detect that shift; the two estimators also disagree in sign. Treat as inconclusive.",
   "raw": {
    "crz": {
     "pre": 224221120.0,
@@ -559,10 +606,10 @@
     "pct": 11.382760823894733
    },
    "avg_paid_post": {
-    "into_crz": 40.838441668987194,
-    "not_touching_crz": 24.91669516271934,
-    "out_of_crz": 36.27349656236568,
-    "within_crz": 20.901404358605372
+    "into_crz": 39.58067883501192,
+    "not_touching_crz": 27.52920838864075,
+    "out_of_crz": 34.59108055944722,
+    "within_crz": 20.920868146784372
    }
   },
   "fhvhv_january": {
@@ -587,10 +634,10 @@
     "pct": -6.099057405550068
    },
    "avg_paid_post": {
-    "into_crz": 46.72633554282126,
-    "not_touching_crz": 23.081294421443527,
-    "out_of_crz": 51.083441880560876,
-    "within_crz": 25.44195510240268
+    "into_crz": 46.471374043144586,
+    "not_touching_crz": 23.08159492257457,
+    "out_of_crz": 50.99827692613692,
+    "within_crz": 25.48639168981513
    }
   }
  }

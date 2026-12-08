@@ -25,9 +25,12 @@ def load_all() -> None:
             "zone_id", "date", "service", "pickups", "dropoffs", "avg_minutes_from", "avg_fare_from"]])
 
         sh = pd.read_csv(g / "segment_hour.csv")
+        # fares are averaged per hour in Gold, so weight each hour by its trips
+        sh["paid_total"] = sh.avg_total_paid * sh.trips
         sd = sh.groupby(["segment", "service", "date"], as_index=False).agg(
             trips=("trips", "sum"), miles=("miles", "sum"), minutes=("minutes", "sum"),
-            paid=("avg_total_paid", "mean"))
+            paid_total=("paid_total", "sum"))
+        sd["paid"] = sd.paid_total / sd.trips
         sd["speed_mph"] = sd.miles / (sd.minutes / 60)
         m["segment_day"] = pg.replace("segment_day", sd.rename(columns={"paid": "avg_total_paid"})[
             ["segment", "service", "date", "trips", "speed_mph", "avg_total_paid"]])

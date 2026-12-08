@@ -13,10 +13,17 @@ __pycache__/
 *.pyc
 .env
 *.crc
-lake/_checkpoints/
-lake/stream_in/
 lake/_meta/runs/
 
 # large forecast exports (regenerate with make forecast export)
 lake/gold/forecast_test_h*.csv
 build/
+
+# Dataproc copies of the export tables (see reports/dataproc/MANIFEST.md)
+reports/dataproc/*.csv
+# run metadata is regenerated on every run; the copies in reports/ and lake/gold/ are what we keep
+lake/_meta/
+lake/_pipeline_runs.jsonl
+
+# local hand-off archives
+*.tgz

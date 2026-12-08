@@ -91,14 +91,30 @@ KAFKA_PACKAGE = "org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.3"
 # Study windows. Congestion pricing (the Central Business District Tolling
 # Program) started on 5 January 2025. We compare the same calendar months
 # one year apart so seasonality cancels out.
-PRE_START, PRE_END = "2024-01-01", "2024-07-01"
-POST_START, POST_END = "2025-01-01", "2025-07-01"
-CRZ_START_DATE = "2025-01-05"
+#
+# LATEST_MONTH is the newest month of data loaded. The monthly Airflow run sets
+# CITYFLOW_LATEST_MONTH to the month it just ingested, so the post-toll window,
+# the matching pre-toll window and the forecast split all move forward with it.
 
-# Forecasting split (time based, never random).
-TRAIN_END = "2025-05-01"   # train on everything before May 2025
-VALID_END = "2025-06-01"   # May 2025 = validation, June 2025 = test
-TEST_END = "2025-07-01"
+
+def _add_months(ym: str, k: int) -> str:
+    y, m = map(int, ym.split("-"))
+    y, m = divmod(y * 12 + (m - 1) + k, 12)
+    return f"{y:04d}-{m + 1:02d}"
+
+
+LATEST_MONTH = os.environ.get("CITYFLOW_LATEST_MONTH", "2025-06")
+CRZ_START_DATE = "2025-01-05"
+POST_START = "2025-01-01"
+POST_END = f"{_add_months(LATEST_MONTH, 1)}-01"            # exclusive
+PRE_START = "2024-01-01"
+PRE_END = f"{_add_months(LATEST_MONTH, -11)}-01"           # same months a year earlier
+
+# Forecasting split (time based, never random): the latest month is the test
+# month, the one before it validation, everything earlier training.
+TRAIN_END = f"{_add_months(LATEST_MONTH, -1)}-01"
+VALID_END = f"{LATEST_MONTH}-01"
+TEST_END = POST_END
 FORECAST_HORIZONS = (1, 2, 3)
 
 # Data-quality thresholds used in the Silver layer.

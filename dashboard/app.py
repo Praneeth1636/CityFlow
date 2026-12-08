@@ -185,7 +185,7 @@ with tabs[1]:
         st.plotly_chart(fig, use_container_width=True)
         st.dataframe(e.round(1), hide_index=True)
 
-        es = pd.read_csv(config.EXPORT_DIR / "event_study_taxi_dropoffs.csv")
+        es = pd.read_csv(config.EXPORT_DIR / "event_study_taxi_dropoffs_zone_level.csv")
         fig = go.Figure()
         fig.add_trace(go.Scatter(x=es.month, y=es.hi, line=dict(width=0), showlegend=False, hoverinfo="skip"))
         fig.add_trace(go.Scatter(x=es.month, y=es.lo, fill="tonexty", fillcolor="rgba(37,125,224,.15)",
@@ -193,7 +193,7 @@ with tabs[1]:
         fig.add_trace(go.Scatter(x=es.month, y=es.coef_pct, mode="lines+markers", name="toll-zone gap",
                                  line=dict(color=BLUE, width=2), marker=dict(size=8)))
         fig.add_hline(y=0, line_color="#bbb")
-        fig.update_layout(**LAYOUT, title="Event study: toll-zone drop-offs relative to other Manhattan zones "
+        fig.update_layout(**LAYOUT, title="Event study: toll-zone drop-offs vs other Manhattan zones, zone level "
                           "(Jan 2024 = 0)", yaxis_title="% difference", xaxis_type="category")
         st.plotly_chart(fig, use_container_width=True)
 

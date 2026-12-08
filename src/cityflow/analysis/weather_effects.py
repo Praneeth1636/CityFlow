@@ -13,13 +13,11 @@ import json
 import numpy as np
 import pandas as pd
 import statsmodels.formula.api as smf
+from pandas.tseries.holiday import USFederalHolidayCalendar
 
 from cityflow import config
 
-HOLIDAYS = pd.to_datetime([
-    "2024-01-01", "2024-01-15", "2024-02-19", "2024-05-27", "2024-06-19",
-    "2025-01-01", "2025-01-20", "2025-02-17", "2025-05-26", "2025-06-19",
-])
+HOLIDAYS = USFederalHolidayCalendar().holidays(config.PRE_START, config.POST_END)
 
 
 def run() -> dict:
@@ -33,9 +31,11 @@ def run() -> dict:
     t = taxi.hour_ts
     taxi["how"] = t.dt.dayofweek * 24 + t.dt.hour
     taxi["month"], taxi["year"] = t.dt.month, t.dt.year
-    taxi["rain"] = ((taxi.precipitation > 0.1) & (taxi.precipitation <= 2.5)).astype(int)
-    taxi["heavy_rain"] = (taxi.precipitation > 2.5).astype(int)
-    taxi["snow"] = (taxi.snowfall > 0).astype(int)
+    # Open-Meteo's precipitation includes melted snow, so rain hours exclude snow hours
+    snowing = taxi.snowfall.fillna(0) > 0
+    taxi["rain"] = ((taxi.precipitation > 0.1) & (taxi.precipitation <= 2.5) & ~snowing).astype(int)
+    taxi["heavy_rain"] = ((taxi.precipitation > 2.5) & ~snowing).astype(int)
+    taxi["snow"] = snowing.astype(int)
     taxi["holiday"] = t.dt.normalize().isin(HOLIDAYS).astype(int)
     taxi["temp_band"] = pd.cut(taxi.temperature, [-50, 0, 10, 25, 30, 60],
                                labels=["below_0C", "0_10C", "10_25C", "25_30C", "above_30C"])
@@ -45,10 +45,12 @@ def run() -> dict:
 
     out = {"hours": int(len(taxi))}
     for y, name in [("lt", "taxi_trips"), ("ls", "taxi_speed"), ("lsub", "subway_entries")]:
-        d = taxi.dropna(subset=[y])
+        d = taxi.dropna(subset=[y]).sort_values("hour_ts")
+        # Hourly errors are strongly autocorrelated (a wet afternoon is several wet
+        # hours), so use Newey-West standard errors over a 48-hour window, not HC1.
         res = smf.ols(
             f"{y} ~ rain + heavy_rain + snow + holiday + C(temp_band, Treatment('10_25C'))"
-            " + C(how) + C(month) + C(year)", data=d).fit(cov_type="HC1")
+            " + C(how) + C(month) + C(year)", data=d).fit(cov_type="HAC", cov_kwds={"maxlags": 48})
         eff = {}
         for k in ["rain", "heavy_rain", "snow", "holiday"]:
             b, se = res.params[k], res.bse[k]

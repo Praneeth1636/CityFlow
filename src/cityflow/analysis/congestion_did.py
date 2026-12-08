@@ -29,7 +29,8 @@ import statsmodels.api as sm
 
 from cityflow import config
 
-WINDOW = [("2024-01-05", "2024-07-01"), ("2025-01-05", "2025-07-01")]
+# same calendar days on both sides of the toll start; moves with config.LATEST_MONTH
+WINDOW = [("2024-01-05", config.PRE_END), (config.CRZ_START_DATE, config.POST_END)]
 TAXI = ("yellow", "green")
 
 
@@ -136,6 +137,34 @@ def did_aggregate(df: pd.DataFrame, y: str) -> dict:
     }
 
 
+def seasonal_check(gap: pd.DataFrame) -> dict:
+    """Is the pre-period drift in the CRZ-vs-control gap seasonal or a trend?
+
+    The 2024 gap rises from January to June. If 2025 repeats the same within-year
+    shape, the same-month comparison (month fixed effects) removes it; if 2025 does
+    not, the drift is a trend that the design cannot separate from the toll. With no
+    2023 data, a year-over-year trend unrelated to the toll cannot be ruled out.
+    """
+    d = gap.copy()
+    d["date"] = pd.to_datetime(d["date"])
+    d["year"], d["month"] = d.date.dt.year, d.date.dt.month
+    m = d.groupby(["year", "month"]).gap.mean().unstack(0)
+    jan24 = m.loc[1, 2024]
+    out = {"gap_vs_jan2024_pct": {str(y): {int(k): float(np.expm1(v - jan24) * 100) for k, v in m[y].items()}
+                                  for y in m.columns},
+           "monthly_2025_minus_2024_pct": {int(k): float(np.expm1(m.loc[k, 2025] - m.loc[k, 2024]) * 100)
+                                           for k in m.index},
+           "within_year_shape_correlation": float(np.corrcoef(m[2024] - m[2024].mean(),
+                                                              m[2025] - m[2025].mean())[0, 1])}
+    slopes = {}
+    for y, dy in d.groupby("year"):
+        t = (dy.date - dy.date.min()).dt.days / 30.4
+        fit = sm.OLS(dy.gap, sm.add_constant(t.rename("t"))).fit(cov_type="HAC", cov_kwds={"maxlags": 7})
+        slopes[str(y)] = {"pct_per_month": float(np.expm1(fit.params["t"]) * 100), "p": float(fit.pvalues["t"])}
+    out["within_year_slope"] = slopes
+    return out
+
+
 def _strip(d: dict) -> dict:
     return {k: v for k, v in d.items() if not k.startswith("_")}
 
@@ -219,6 +248,14 @@ def run() -> dict:
     tr = sm.OLS(pre.gap, sm.add_constant(pre[["t"]])).fit(cov_type="HAC", cov_kwds={"maxlags": 7})
     results["taxi"]["pre_period_gap_trend_pct_per_month"] = float(np.expm1(tr.params["t"]) * 100)
     results["taxi"]["pre_period_gap_trend_p"] = float(tr.pvalues["t"])
+    results["taxi"]["parallel_trends"] = seasonal_check(gap)
+    results["taxi"]["robustness_dropoffs"] = {
+        "vs_rest_of_manhattan_daily_totals": results["taxi"]["did_dropoffs_vs_manhattan"]["effect_pct"],
+        "vs_rest_of_manhattan_zone_level": results["taxi"]["zone_level_dropoffs_vs_manhattan"]["effect_pct"],
+        "vs_zones_outside_manhattan": results["taxi"]["did_dropoffs_vs_outside_manhattan"]["effect_pct"],
+        "verdict": "sign depends on the comparison group: no robust evidence of a change in "
+                   "taxi drop-offs in the zone",
+    }
     es = event_study(taxi_m, "dropoffs")
     es.to_csv(g / "event_study_taxi_dropoffs_zone_level.csv", index=False)
 
@@ -269,6 +306,9 @@ def run() -> dict:
             sub = s[s.peak == pk]
             speed[label][f"within_crz_{nm}_pre_mph"] = mean_speed(sub, "within_crz", False)
             speed[label][f"within_crz_{nm}_post_mph"] = mean_speed(sub, "within_crz", True)
+    speed["caveat"] = ("The comparison area (rest of Manhattan) shares streets and traffic with the "
+                       "zone; if lighter zone traffic also sped it up, the difference-in-differences "
+                       "understates the toll's effect on speed. Read the estimate as a lower bound.")
     results["speed"] = speed
 
     # --- subway ------------------------------------------------------------
@@ -281,6 +321,10 @@ def run() -> dict:
     sd = sd[sd.station_complex_id.isin(both[both == 2].index)]
     sd = balance(sd, "station_complex_id", ["ridership"])
     results["subway"] = {
+        "caveat": ("MTA counts turnstile entries only, so a commuter who switches to the subway "
+                   "to reach the zone enters outside it and is counted in the comparison group. "
+                   "The test cannot detect that shift; the two estimators also disagree in sign. "
+                   "Treat as inconclusive."),
         "raw": raw_change(sd, "ridership"),
         "did_vs_rest_of_system": _strip(did_aggregate(sd, "ridership")),
         "station_level_vs_rest_of_system": did(sd, "ridership", "station_complex_id", "date"),
@@ -303,7 +347,8 @@ def run() -> dict:
         flows[label] = {k: {"pre": float(v[False]), "post": float(v[True]),
                             "pct": float((v[True] / v[False] - 1) * 100)}
                         for k, v in p.iterrows()}
-        fee = f[f.post].groupby("flow").avg_total_paid.mean()
+        fp = f[f.post].assign(paid=lambda x: x.avg_total_paid * x.trips)
+        fee = fp.groupby("flow").paid.sum() / fp.groupby("flow").trips.sum()   # trip-weighted
         flows[label]["avg_paid_post"] = {k: float(v) for k, v in fee.items()}
     results["flows"] = flows
 

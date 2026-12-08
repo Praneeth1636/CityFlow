@@ -66,7 +66,14 @@ def weather(start: str, end: str) -> None:
          "hourly": "temperature_2m,precipitation,rain,snowfall,snow_depth,wind_speed_10m,weather_code",
          "timezone": "America/New_York", "format": "csv"}
     fetch("https://archive-api.open-meteo.com/v1/archive?" + urllib.parse.urlencode(q),
-          config.RAW_DIR / f"weather_central_park_hourly_{start[:4]}_{end[:4]}.csv")
+          config.RAW_DIR / weather_name(start, end))
+
+
+def weather_name(start: str, end: str) -> str:
+    """File name for a weather pull. Uses year-month so each monthly pull gets its
+    own file (a year-only name made every 2025 month look like `2025_2025` and be
+    skipped as already downloaded)."""
+    return f"weather_central_park_hourly_{start[:7]}_{end[:7]}.csv"
 
 
 def reference() -> None:

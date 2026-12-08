@@ -9,11 +9,12 @@ ENV PIP_NO_CACHE_DIR=1 \
     CITYFLOW_HOME=/opt/cityflow \
     PATH="/opt/spark/bin:${PATH}"
 
-RUN apt-get update && apt-get install -y --no-install-recommends libpq-dev gcc \
-    && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends libpq-dev gcc make \
+    && rm -rf /var/lib/apt/lists/* \
+    && ln -sf /usr/bin/python3 /usr/local/bin/python   # the base image ships python3 only
 
 COPY requirements.txt /tmp/requirements.txt
-RUN pip install -r /tmp/requirements.txt
+RUN pip install -r /tmp/requirements.txt pytest ruff
 
 # Airflow, pinned with the official constraints file for Python 3.10
 ARG AIRFLOW_VERSION=2.10.3

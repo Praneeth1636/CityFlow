@@ -40,31 +40,35 @@ def _note(ax, text, y=-0.16):
 
 
 def toll_effects(cong):
+    t, sp = cong["taxi"], cong["speed"]
     rows = [
-        ("Taxi drop-offs in zone", cong["taxi"]["did_dropoffs_vs_manhattan"]),
-        ("Taxi pickups in zone", cong["taxi"]["did_pickups_vs_manhattan"]),
+        ("Taxi drop-offs · vs rest of Manhattan", t["did_dropoffs_vs_manhattan"]),
+        ("Taxi drop-offs · zone by zone", t["zone_level_dropoffs_vs_manhattan"]),
+        ("Taxi drop-offs · vs outside Manhattan", t["did_dropoffs_vs_outside_manhattan"]),
     ]
     if "fhvhv_january" in cong:
-        rows += [("Uber/Lyft drop-offs (Jan)", cong["fhvhv_january"]["did_dropoffs_vs_manhattan"]),
-                 ("Uber/Lyft pickups (Jan)", cong["fhvhv_january"]["did_pickups_vs_manhattan"])]
-    rows += [("Taxi speed in zone", cong["speed"]["taxi"]["did"])]
-    if "fhvhv_january" in cong["speed"]:
-        rows += [("Uber/Lyft speed in zone (Jan)", cong["speed"]["fhvhv_january"]["did"])]
-    rows += [("Subway entries, zone stations", cong["subway"]["did_vs_rest_of_system"])]
-    fig, ax = plt.subplots(figsize=(7.5, 3.6))
+        rows += [("Uber/Lyft pickups (Jan only)", cong["fhvhv_january"]["did_pickups_vs_manhattan"])]
+    rows += [("Taxi speed in zone", sp["taxi"]["did"])]
+    if "fhvhv_january" in sp:
+        rows += [("Uber/Lyft speed in zone (Jan only)", sp["fhvhv_january"]["did"])]
+    rows += [("Subway entries · zone totals", cong["subway"]["did_vs_rest_of_system"]),
+             ("Subway entries · station by station", cong["subway"]["station_level_vs_rest_of_system"])]
+    fig, ax = plt.subplots(figsize=(7.5, 4.2))
     for i, (_lab, r) in enumerate(rows[::-1]):
-        c = BLUE if r["effect_pct"] >= 0 else RED
-        ax.plot(r["ci95_pct"], [i, i], color=MUTED, lw=2, solid_capstyle="round")
+        lo, hi = r["ci95_pct"]
+        c = MUTED if lo < 0 < hi else (BLUE if r["effect_pct"] >= 0 else RED)
+        ax.plot([lo, hi], [i, i], color=MUTED, lw=2, solid_capstyle="round")
         ax.scatter(r["effect_pct"], i, s=60, color=c, zorder=3, edgecolor="white", linewidth=1.5)
-        ax.annotate(f"{r['effect_pct']:+.1f}%", (r["ci95_pct"][1], i), xytext=(6, 0),
+        ax.annotate(f"{r['effect_pct']:+.1f}%", (hi, i), xytext=(6, 0),
                     textcoords="offset points", va="center", fontsize=9, color=INK)
     ax.set_yticks(range(len(rows)), [r[0] for r in rows[::-1]])
     ax.axvline(0, color=INK2, lw=0.8)
     ax.grid(axis="y", visible=False)
-    ax.set_xlabel("Change attributable to the toll (%, 95% CI)")
-    ax.set_title("Estimated effect of congestion pricing inside the toll zone")
-    _note(ax, "Difference-in-differences on daily totals vs. Manhattan outside the toll zone (subway: vs. rest of "
-              "system).\nJan 5–Jun 30, 2025 vs same days 2024; Uber/Lyft January only.")
+    ax.set_xlabel("Difference-in-differences estimate (%, 95% CI; grey dot = CI includes 0)")
+    ax.set_title("Congestion pricing: estimated effects in the toll zone")
+    _note(ax, "Jan 5–Jun 30, 2025 vs same days 2024; Uber/Lyft January only. Speed may be understated if the\n"
+              "comparison area also sped up. Subway data counts entries only, so it cannot show riders switching\n"
+              "to the subway to reach the zone.")
     _save(fig, "fig_toll_effects")
 
 
@@ -226,37 +230,49 @@ def change_map():
     _save(fig, "fig_change_map")
 
 
+def _ticks(per_group: int) -> list[float]:
+    return [g * (per_group + 0.5) + i for g in range(2) for i in range(per_group)]
+
+
 def forecast_figs(fc):
-    fig, ax = plt.subplots(figsize=(7.5, 2.8))
+    rows = [("Same hour last week", "seasonal_naive", MUTED), ("Last hour", "persistence", MUTED),
+            (f"Blend of the two (a={fc['h1'].get('blend_alpha', 0.5):.2f})", "blend", INK2),
+            ("CityFlow GBT", "gbt", BLUE)]
+    fig, ax = plt.subplots(figsize=(7.5, 3.6))
     labels, x = [], 0
     for h in ("h1", "h3"):
         t = fc[h]["test"]
-        for name, key, c in [("Last-week baseline", "seasonal_naive", MUTED), ("CityFlow GBT", "gbt", BLUE)]:
+        for name, key, c in rows:
+            if key not in t:
+                continue
             v = t[key]["wape"] * 100
             ax.barh(x, v, color=c, height=0.6)
             ax.annotate(f"{v:.1f}%", (v, x), xytext=(4, 0), textcoords="offset points", va="center", fontsize=9)
             labels.append(f"{h[1]}h ahead · {name}")
             x += 1
         x += 0.5
-    ax.set_yticks([0, 1, 2.5, 3.5], labels)
+    ax.set_yticks(_ticks(len(labels) // 2), labels)
     ax.invert_yaxis()
     ax.grid(axis="y", visible=False)
-    ax.set_xlabel("Weighted absolute % error (WAPE), June 2025 test month — lower is better")
-    ax.set_title("Forecast accuracy vs. the 'same hour last week' baseline")
+    ax.set_xlabel("Weighted absolute % error (WAPE), test month — lower is better")
+    ax.set_title("Forecast accuracy vs. simple baselines")
     _save(fig, "fig_forecast_accuracy")
 
-    f = pd.read_csv(G / "forecast_test_h1.csv", parse_dates=["target_ts"])
+    p = G / "forecast_test_h1.csv"
+    f = pd.read_csv(p if p.exists() else G / "forecast_sample_h1.csv", parse_dates=["target_ts"])
     zones = pd.read_csv(G / "zone_centroids.csv").set_index("zone_id")
     zid = f.groupby("zone_id").target.sum().idxmax()
     s = f[(f.zone_id == zid)].sort_values("target_ts")
-    s = s[(s.target_ts >= "2025-06-09") & (s.target_ts < "2025-06-16")]
+    start = s.target_ts.min().normalize()
+    start += pd.Timedelta(days=(7 - start.dayofweek) % 7)          # first Monday
+    s = s[(s.target_ts >= start) & (s.target_ts < start + pd.Timedelta(days=7))]
     fig, ax = plt.subplots(figsize=(7.5, 2.9))
     ax.plot(s.target_ts, s.target, color=INK, lw=1.6, label="Actual")
     ax.plot(s.target_ts, s.prediction, color=BLUE, lw=1.6, label="CityFlow (1h ahead)")
     ax.plot(s.target_ts, s.baseline, color=ORANGE, lw=1.2, ls=":", label="Same hour last week")
     ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=3)
     ax.set_ylabel("pickups / hour")
-    ax.set_title(f"Forecast vs. actual: {zones.loc[zid, 'zone']}, week of 9 June 2025")
+    ax.set_title(f"Forecast vs. actual: {zones.loc[zid, 'zone']}, week of {start:%d %B %Y}")
     import matplotlib.dates as mdates
     ax.xaxis.set_major_locator(mdates.DayLocator())
     ax.xaxis.set_major_formatter(mdates.DateFormatter("%a %d"))

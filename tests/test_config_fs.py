@@ -118,3 +118,23 @@ def test_track_stage_records_success_and_failure(lake):
 def test_write_run_goes_to_lake_meta(lake):
     where = write_run({"stage": "x", "started_at": "2026-01-01T00:00:00+00:00"})
     assert where.startswith(str(config.META.local_path))
+
+
+def test_monthly_weather_pulls_get_distinct_file_names():
+    from cityflow.ingest.download import weather_name
+    names = {weather_name(f"2025-{m:02d}-01", f"2025-{m + 1:02d}-01") for m in range(1, 7)}
+    assert len(names) == 6
+
+
+def test_windows_follow_the_latest_month(monkeypatch):
+    import importlib
+
+    from cityflow import config as c
+    monkeypatch.setenv("CITYFLOW_LATEST_MONTH", "2025-12")
+    c = importlib.reload(c)
+    try:
+        assert (c.PRE_END, c.POST_END) == ("2025-01-01", "2026-01-01")
+        assert (c.TRAIN_END, c.VALID_END, c.TEST_END) == ("2025-11-01", "2025-12-01", "2026-01-01")
+    finally:
+        monkeypatch.delenv("CITYFLOW_LATEST_MONTH")
+        importlib.reload(c)

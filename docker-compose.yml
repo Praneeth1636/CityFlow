@@ -3,9 +3,12 @@
 #   docker compose run --rm jobs make batch     run the batch pipeline once
 #   open http://localhost:8501 (dashboard)  http://localhost:8080 (Airflow)
 #        http://localhost:8081 (Spark master UI)
+# Every CityFlow service runs the same image. Only the `image` service builds it:
+# when seven services each declared the same build, `docker compose build` raced
+# to tag cityflow:latest seven times and failed.
 x-cityflow: &cityflow
-  build: { context: ., dockerfile: docker/Dockerfile }
   image: cityflow:latest
+  pull_policy: never
   volumes:
     - ./:/opt/cityflow
   environment: &env
@@ -17,6 +20,11 @@ x-cityflow: &cityflow
     KAFKA_BOOTSTRAP: kafka:29092
 
 services:
+  image:   # builds cityflow:latest once for all the services below, then exits
+    build: { context: ., dockerfile: docker/Dockerfile }
+    image: cityflow:latest
+    command: ["true"]
+
   postgres:
     image: postgres:16
     environment:
@@ -70,17 +78,15 @@ services:
 
   airflow:
     <<: *cityflow
-    command: >
-      bash -c "airflow db migrate &&
-               airflow users create --username admin --password admin --firstname City
-                 --lastname Flow --role Admin --email admin@example.com || true;
-               airflow scheduler & exec airflow webserver"
+    command: >-
+      bash -c "airflow db migrate && airflow users create --username admin --password \"$${AIRFLOW_ADMIN_PASSWORD}\" --firstname City --lastname Flow --role Admin --email admin@example.com || true; airflow scheduler & exec airflow webserver"
     environment:
       <<: *env
       AIRFLOW__CORE__EXECUTOR: LocalExecutor
       AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://${POSTGRES_USER:-cityflow}:${POSTGRES_PASSWORD:-cityflow}@postgres:5432/airflow
       AIRFLOW__CORE__DAGS_FOLDER: /opt/cityflow/airflow/dags
       AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW_ADMIN_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD:-admin}
     ports: ["127.0.0.1:8080:8080"]
     depends_on:
       postgres: { condition: service_healthy }
@@ -88,7 +94,7 @@ services:
   stream:
     <<: *cityflow
     command: >
-      python -m cityflow.streaming.stream_job --source kafka --sink postgres
+      python3 -m cityflow.streaming.stream_job --source kafka --sink postgres
     depends_on:
       kafka: { condition: service_healthy }
       postgres: { condition: service_healthy }
@@ -97,7 +103,7 @@ services:
 
   producer:
     <<: *cityflow
-    command: python -m cityflow.streaming.producer --sink kafka --start 2025-06-09 --days 2 --speedup 600
+    command: python3 -m cityflow.streaming.producer --sink kafka --start 2025-06-09 --days 2 --speedup 600
     depends_on:
       kafka: { condition: service_healthy }
     profiles: ["stream"]
