@@ -138,3 +138,18 @@ def test_windows_follow_the_latest_month(monkeypatch):
     finally:
         monkeypatch.delenv("CITYFLOW_LATEST_MONTH")
         importlib.reload(c)
+
+
+def test_a_monthly_download_also_fetches_the_same_month_a_year_earlier(monkeypatch):
+    from cityflow.ingest import download
+    pulled = []
+    monkeypatch.setattr(download, "month_pull", lambda m, t, r: pulled.append(m))
+    monkeypatch.setattr(download, "reference", lambda: None)
+    monkeypatch.setattr("sys.argv", ["download", "--month", "2025-08", "--trips"])
+    download.main()
+    assert pulled == ["2025-08", "2024-08"]
+    pulled.clear()
+    monkeypatch.setattr("sys.argv", ["download", "--month", "2025-08", "--trips", "--no-prior-year"])
+    download.main()
+    assert pulled == ["2025-08"]
+    assert download.prior_year_month("2026-01") == "2025-01"

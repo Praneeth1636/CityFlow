@@ -207,3 +207,9 @@ def test_a_late_update_never_reopens_a_closed_window(spark, lake):
     w.window_batch(_windows(spark, {161: 41}), 2)            # late update for 08:00
     w.window_batch(_windows(spark, {161: 40, 162: 40}, start=datetime(2025, 6, 9, 9, 30)), 3)
     assert _read_out(lake, "alerts").empty
+
+
+def test_kafka_is_read_from_the_start_of_the_topic_by_default():
+    # a stream started after the producer must still see the replay from midnight
+    import inspect
+    assert inspect.signature(stream_job.read_source).parameters["starting_offsets"].default == "earliest"

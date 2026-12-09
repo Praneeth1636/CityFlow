@@ -129,13 +129,13 @@ def land_reference_files(spark) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--month", help="only land files for YYYY-MM (incremental runs)")
+    ap.add_argument("--month", action="append", help="only land files for YYYY-MM (incremental runs); repeatable")
     args = ap.parse_args()
     config.ensure_dirs()
     spark = get_spark("cityflow-bronze")
     files = fs.glob(spark, config.RAW / "*_tripdata_*.parquet")
     if args.month:
-        files = [f for f in files if args.month in fs.basename(f)]
+        files = [f for f in files if any(m in fs.basename(f) for m in args.month)]
     land_trip_files(spark, files)
     land_reference_files(spark)
     spark.stop()

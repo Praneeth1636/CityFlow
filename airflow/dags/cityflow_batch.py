@@ -21,6 +21,10 @@ from airflow import DAG
 PY = sys.executable or shutil.which("python3") or "python3"
 # Month to process: two months before the logical run date (TLC publication lag)
 MONTH = "{{ macros.ds_format(macros.ds_add(ds, -60), '%Y-%m-%d', '%Y-%m') }}"
+# The same month a year earlier: the download task fetches it too, and Bronze/Silver
+# (re)build it, so every monthly run has a year-over-year comparison month.
+PRIOR = ("{{ (macros.datetime.strptime(macros.ds_add(ds, -60), '%Y-%m-%d')"
+         " - macros.dateutil.relativedelta.relativedelta(years=1)).strftime('%Y-%m') }}")
 # CITYFLOW_LATEST_MONTH moves the analysis windows and the forecast split forward
 # with each new month (see config.py), so the models and estimates use it.
 ENV = f"cd /opt/cityflow && PYTHONPATH=/opt/cityflow/src CITYFLOW_LATEST_MONTH={MONTH}"
@@ -54,8 +58,8 @@ with DAG(
             bash_command=f"{ENV} {PY} -m cityflow.ingest.download --month {MONTH} --reference",
         )
 
-    bronze = BashOperator(task_id="bronze", bash_command=f"{ENV} {PY} -m cityflow.batch.bronze --month {MONTH}")
-    silver = BashOperator(task_id="silver", bash_command=f"{ENV} {PY} -m cityflow.batch.silver --month {MONTH}")
+    bronze = BashOperator(task_id="bronze", bash_command=f"{ENV} {PY} -m cityflow.batch.bronze --month {MONTH} --month {PRIOR}")
+    silver = BashOperator(task_id="silver", bash_command=f"{ENV} {PY} -m cityflow.batch.silver --month {MONTH} --month {PRIOR}")
     geo = BashOperator(task_id="geo_reference", bash_command=f"{ENV} {PY} -m cityflow.batch.geo")
     gold = BashOperator(task_id="gold", bash_command=f"{ENV} {PY} -m cityflow.batch.gold")
 

@@ -70,3 +70,10 @@ def test_dag_imports_in_airflow():
 def test_every_task_gets_the_month_it_processes():
     src = DAG_FILE.read_text()
     assert "CITYFLOW_LATEST_MONTH={MONTH}" in src
+
+
+def test_bronze_and_silver_also_rebuild_the_prior_year_month():
+    src = DAG_FILE.read_text()
+    assert "relativedelta(years=1)" in src
+    for stage in ("bronze", "silver"):
+        assert f"cityflow.batch.{stage} --month {{MONTH}} --month {{PRIOR}}" in src

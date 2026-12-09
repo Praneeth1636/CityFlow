@@ -123,18 +123,22 @@ tabs = st.tabs(["Executive summary", "Congestion pricing", "Demand map", "Foreca
 with tabs[0]:
     c1, c2, c3, c4 = st.columns(4)
     if cong:
-        t = cong["taxi"]["did_dropoffs_vs_manhattan"]
-        c1.metric("Taxi trips ending in the toll zone (toll effect)", f"{t['effect_pct']:+.1f}%",
-                  help="Difference-in-differences vs. Manhattan zones outside the toll area, Jan-Jun 2025 vs 2024")
+        # Lead with the result that holds up: the trip-count estimate changes sign
+        # with the comparison group (see the Congestion pricing tab), speed does not.
         sp = cong["speed"]["taxi"]
-        c2.metric("Taxi speed inside the zone", f"{sp['within_crz_post_mph']:.1f} mph",
+        c1.metric("Taxi speed inside the zone (toll effect)", f"{sp['did']['effect_pct']:+.1f}%",
+                  help="Difference-in-differences vs. Manhattan outside the toll zone, Jan-Jun 2025 vs 2024. "
+                       "Trip counts are not shown here: that estimate flips sign with the comparison group.")
+        c2.metric("Average taxi speed in the zone", f"{sp['within_crz_post_mph']:.1f} mph",
                   f"{(sp['within_crz_post_mph'] / sp['within_crz_pre_mph'] - 1) * 100:+.1f}% vs 2024")
         sw = cong["subway"]["did_vs_rest_of_system"]
-        c3.metric("Subway entries at toll-zone stations (toll effect)", f"{sw['effect_pct']:+.1f}%")
+        c3.metric("Subway entries at toll-zone stations", f"{sw['effect_pct']:+.1f}%",
+                  help="Inconclusive: MTA counts entries only, so riders switching to the subway "
+                       "to reach the zone are counted at stations outside it.")
     if fc:
         h1 = fc["h1"]["test"]
         c4.metric("1-hour forecast error (MAE, trips/zone-hour)", f"{h1['gbt']['mae']:.2f}",
-                  f"{-fc['h1']['test_mae_improvement_pct']:.0f}% vs. last-week baseline", delta_color="inverse")
+                  f"{-fc['h1']['test_mae_improvement_vs_best_baseline_pct']:.1f}% vs. best simple rule", delta_color="inverse")
 
     zd = zone_day()
     z = zones()

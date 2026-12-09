@@ -1,7 +1,7 @@
 """Download source data into data/raw (idempotent: existing files are skipped).
 
     python -m cityflow.ingest.download --all                 # study window used in the report
-    python -m cityflow.ingest.download --month 2025-06 --trips --reference
+    python -m cityflow.ingest.download --month 2025-06 --trips --reference   # also fetches 2024-06
 
 Sources
   TLC trip records   https://d37ci6vzurychx.cloudfront.net/trip-data/
@@ -81,12 +81,31 @@ def reference() -> None:
     fetch(f"{TLC}/misc/taxi_zones.zip", config.RAW_DIR / "taxi_zones.zip")
 
 
+def prior_year_month(ym: str) -> str:
+    """Same month one year earlier: the comparison month for a monthly run."""
+    y, m = map(int, ym.split("-"))
+    return f"{y - 1}-{m:02d}"
+
+
+def month_pull(month: str, want_trips: bool, want_reference: bool) -> None:
+    y, m = map(int, month.split("-"))
+    nxt = f"{y + (m == 12)}-{(m % 12) + 1:02d}-01"
+    if want_trips:
+        trips(month)
+    if want_reference:
+        subway(f"{month}-01", nxt, month)
+        weather(f"{month}-01", nxt)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--all", action="store_true")
     ap.add_argument("--month")
     ap.add_argument("--trips", action="store_true")
     ap.add_argument("--reference", action="store_true")
+    ap.add_argument("--no-prior-year", action="store_true",
+                    help="with --month, skip the same month a year earlier (fetched by default "
+                         "so the year-over-year comparison has something to compare against)")
     a = ap.parse_args()
     if a.all:
         reference()
@@ -99,14 +118,11 @@ def main() -> None:
         weather("2024-01-01", "2025-06-30")
         return
     if a.month:
-        y, m = map(int, a.month.split("-"))
-        nxt = f"{y + (m == 12)}-{(m % 12) + 1:02d}-01"
-        if a.trips:
-            trips(a.month)
         if a.reference:
             reference()
-            subway(f"{a.month}-01", nxt, a.month)
-            weather(f"{a.month}-01", nxt)
+        months = [a.month] if a.no_prior_year else [a.month, prior_year_month(a.month)]
+        for mth in months:           # files already on disk are skipped
+            month_pull(mth, a.trips, a.reference)
 
 
 if __name__ == "__main__":

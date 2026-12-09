@@ -32,7 +32,7 @@ Study window: 5 Jan – 30 Jun 2025 vs the same days of 2024 (Uber/Lyft: January
 
 All numbers come from `reports/results_*.json`; charts are in `reports/figures/`, and the small Gold tables behind them are in `lake/gold/*.csv`.
 
-**Deliverables:** [business report (PDF)](docs/CityFlow_Report.pdf) · [presentation slides (PDF)](docs/CityFlow_Slides.pdf)
+**Deliverables:** [business report (PDF)](docs/CityFlow_Report.pdf) · [presentation (PowerPoint)](docs/CityFlow_Presentation.pptx) · [presentation (PDF)](docs/CityFlow_Slides.pdf)
 
 ### Status
 
@@ -89,7 +89,8 @@ docker compose up -d
 docker compose --profile jobs run --rm jobs make batch
 
 # 4. live demo: replay June 2025 trips through Kafka into Spark Streaming
-#    (the stream job creates the Kafka topic itself if the producer hasn't yet)
+#    (the stream job creates the Kafka topic if needed and reads it from the first event,
+#     so it catches the whole day from midnight whichever service starts first)
 docker compose --profile stream up -d stream producer
 ```
 

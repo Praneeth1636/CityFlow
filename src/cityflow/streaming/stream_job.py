@@ -79,7 +79,10 @@ def ensure_topic(bootstrap: str, topic: str, partitions: int = 6, wait_s: int = 
         admin.close()
 
 
-def read_source(spark, source: str, path: str, starting_offsets: str = "latest") -> DataFrame:
+def read_source(spark, source: str, path: str, starting_offsets: str = "earliest") -> DataFrame:
+    # "earliest": a stream started after the producer still sees the replay from its
+    # first event (midnight), not just what arrives after it subscribes. Kafka only
+    # uses this on a fresh checkpoint; a restarted query resumes where it stopped.
     if source == "kafka":
         raw = (spark.readStream.format("kafka")
                .option("kafka.bootstrap.servers", config.KAFKA_BOOTSTRAP)
